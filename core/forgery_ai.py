@@ -104,7 +104,7 @@ def _models():
     loaded = {}
     for key, builder in (("cnn", build_cnn), ("effnet", build_effnet)):
         model = builder()
-        model.load_state_dict(torch.load(_fetch(key), map_location="cpu"))
+        model.load_state_dict(torch.load(_fetch(key), map_location="cpu", weights_only=True))
         loaded[key] = model.eval()
     return loaded, meta
 
