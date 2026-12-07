@@ -58,6 +58,7 @@ def analyze(image: LoadedImage) -> AnalysisResult:
         return AnalysisResult(
             title=TITLE,
             verdict="Kişi tespit modeli indirilemedi; ilk çalıştırmada internet gerekli.",
+            level="error",
             details={"hata": str(e)},
         )
     count = len(boxes)

@@ -22,3 +22,4 @@ class AnalysisResult:
     score: float | None = None          # 0-1 güven, yoksa None
     details: dict = field(default_factory=dict)
     overlay: np.ndarray | None = None   # işaretlenmiş görüntü (BGR)
+    level: str = "info"                 # "ok" temiz, "warn" şüpheli, "info" bilgi, "error" hata

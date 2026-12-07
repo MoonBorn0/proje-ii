@@ -510,6 +510,7 @@ def analyze(image: LoadedImage) -> AnalysisResult:
         return AnalysisResult(
             title=TITLE,
             verdict="AI etiketi bulunamadı",
+            level="ok",
             score=0.0,
             details={
                 "ai_etiketi_bulundu": False,
@@ -553,6 +554,7 @@ def analyze(image: LoadedImage) -> AnalysisResult:
         title=TITLE,
         verdict=verdict,
         score=score,
+        level="warn" if found else "ok",
         details={
             "ai_etiketi_bulundu": found,
             "bulgu_sayisi": len(public_findings),

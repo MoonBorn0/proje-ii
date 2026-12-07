@@ -27,5 +27,5 @@ def run(module_name: str, title: str, image: LoadedImage) -> AnalysisResult:
         return AnalysisResult(title=title, verdict="Bu analiz henüz hazır değil.")
     except Exception as e:  # çökme = -10 puan; her hatayı yakala
         log.exception("%s başarısız", module_name)
-        return AnalysisResult(title=title, verdict="Analiz sırasında hata oluştu.",
+        return AnalysisResult(title=title, verdict="Analiz sırasında hata oluştu.", level="error",
                               details={"hata": f"{type(e).__name__}: {e}"})

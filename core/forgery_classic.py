@@ -528,6 +528,7 @@ def analyze(image: LoadedImage) -> AnalysisResult:
         return AnalysisResult(
             title=TITLE,
             verdict="Temiz (analiz edilebilir görüntü verisi yok)",
+            level="ok",
             score=0.0,
             details={"algoritmalar": {}, "toplam_supheli_eslesme": 0, "suphe_tespit_eden_algoritmalar": []},
         )
@@ -541,6 +542,7 @@ def analyze(image: LoadedImage) -> AnalysisResult:
         return AnalysisResult(
             title=TITLE,
             verdict="Temiz (görüntü klasik öznitelik analizi için çok küçük)",
+            level="ok",
             score=0.0,
             details={
                 "algoritmalar": empty_algos,
@@ -587,6 +589,7 @@ def analyze(image: LoadedImage) -> AnalysisResult:
         title=TITLE,
         verdict=verdict,
         score=score,
+        level="warn" if is_forged else "ok",
         details={
             "algoritmalar": algo_results,
             "toplam_supheli_eslesme": total_suspicious,
