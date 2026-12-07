@@ -121,6 +121,7 @@ def analyze(image: LoadedImage) -> AnalysisResult:
         return AnalysisResult(
             title=TITLE,
             verdict="Yaş modeli indirilemedi; ilk çalıştırmada internet gerekli.",
+            level="error",
             details={"hata": str(e)},
         )
     if not boxes:

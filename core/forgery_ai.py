@@ -128,6 +128,7 @@ def analyze(image: LoadedImage) -> AnalysisResult:
         return AnalysisResult(
             title=TITLE,
             verdict="Yapay zekâ modelleri indirilemedi; ilk çalıştırmada internet gerekli.",
+            level="error",
             details={"hata": str(e)},
         )
     _, meta = _models()
@@ -144,4 +145,5 @@ def analyze(image: LoadedImage) -> AnalysisResult:
         details["not"] = ("Modeller JPEG görüntülerle eğitildi; ELA, sıkıştırılmamış formatlarda "
                           "(PNG, BMP, TIFF) her yeri parlak gösterir.")
     overlay = cv2.cvtColor(np.asarray(ela(image.pil)), cv2.COLOR_RGB2BGR)
-    return AnalysisResult(title=TITLE, verdict=verdict, details=details, overlay=overlay)
+    return AnalysisResult(title=TITLE, verdict=verdict, details=details, overlay=overlay,
+                          level="warn" if avg >= THRESHOLD else "ok")
