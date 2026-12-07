@@ -7,9 +7,15 @@ ELA (Error Level Analysis): görüntü JPEG olarak yeniden kaydedilir, orijinall
 parlaklaştırılır; sonradan yapıştırılmış bölgeler genellikle farklı parlaklıkta görünür.
 Eğitim: training/us3_egitim.ipynb. ela_array() ve to_tensor() eğitimde ve uygulamada aynıdır.
 torch/timm sadece gerektiğinde içe aktarılır; böylece bu modül torch olmadan da yüklenir.
+Eğitilen ağırlıklar GitHub Releases'taki "us3-modeller" sürümünden ilk kullanımda models/ altına iner.
 """
+import functools
 import io
+import json
+import urllib.request
+from pathlib import Path
 
+import cv2
 import numpy as np
 from PIL import Image, ImageChops, ImageEnhance
 
@@ -20,6 +26,13 @@ INPUT_SIZE = 224
 MEAN = (0.485, 0.456, 0.406)
 STD = (0.229, 0.224, 0.225)
 CLASSES = ("gercek", "sahte")
+
+TITLE = "US3 · Yapay zekâ ile sahtecilik tespiti"
+MODELS = Path(__file__).resolve().parent.parent / "models"
+RELEASE_URL = "https://github.com/MoonBorn0/proje-ii/releases/download/us3-modeller/"
+FILES = {"cnn": "ela_cnn.pt", "effnet": "ela_effnet.pt", "meta": "meta.json"}
+LOCAL = {"cnn": "us3_ela_cnn.pt", "effnet": "us3_ela_effnet.pt", "meta": "us3_meta.json"}
+THRESHOLD = 0.5
 
 
 def ela(img: Image.Image, quality: int = ELA_QUALITY) -> Image.Image:
@@ -43,7 +56,7 @@ def to_tensor(arr: np.ndarray):
     """uint8 (H,W,3) ya da (N,H,W,3) -> normalize edilmiş float tensör (N,3,H,W)."""
     import torch
 
-    t = torch.from_numpy(np.ascontiguousarray(arr)).float().div(255)
+    t = torch.from_numpy(np.array(arr, dtype=np.uint8)).float().div(255)  # kopya: yazılabilir dizi
     if t.ndim == 3:
         t = t.unsqueeze(0)
     t = t.permute(0, 3, 1, 2)
@@ -73,5 +86,62 @@ def build_effnet(pretrained: bool = False):
     return timm.create_model("efficientnet_b0", pretrained=pretrained, num_classes=len(CLASSES))
 
 
+def _fetch(key: str) -> Path:
+    path = MODELS / LOCAL[key]
+    if not path.exists():
+        MODELS.mkdir(exist_ok=True)
+        tmp = path.with_suffix(".part")
+        urllib.request.urlretrieve(RELEASE_URL + FILES[key], tmp)
+        tmp.replace(path)
+    return path
+
+
+@functools.lru_cache(maxsize=1)
+def _models():
+    import torch
+
+    meta = json.loads(_fetch("meta").read_text(encoding="utf-8"))
+    loaded = {}
+    for key, builder in (("cnn", build_cnn), ("effnet", build_effnet)):
+        model = builder()
+        model.load_state_dict(torch.load(_fetch(key), map_location="cpu"))
+        loaded[key] = model.eval()
+    return loaded, meta
+
+
+def predict(img: Image.Image) -> dict[str, float]:
+    """Her model için sahte olma olasılığı (0-1)."""
+    import torch
+
+    models, _ = _models()
+    x = to_tensor(ela_array(img))
+    with torch.no_grad():
+        return {key: float(torch.softmax(m(x), 1)[0, 1]) for key, m in models.items()}
+
+
 def analyze(image: LoadedImage) -> AnalysisResult:
-    raise NotImplementedError  # adım 06: eğitilen ağırlıklar uygulamaya bağlanacak
+    try:
+        probs = predict(image.pil)
+    except OSError as e:  # internet yok ya da model dosyası indirilemedi (URLError da OSError'dır)
+        if all((MODELS / name).exists() for name in LOCAL.values()):
+            raise
+        return AnalysisResult(
+            title=TITLE,
+            verdict="Yapay zekâ modelleri indirilemedi; ilk çalıştırmada internet gerekli.",
+            details={"hata": str(e)},
+        )
+    _, meta = _models()
+    avg = (probs["cnn"] + probs["effnet"]) / 2
+    verdict = "Sahtecilik şüphesi var" if avg >= THRESHOLD else "Sahtecilik izi bulunmadı"
+    details = {
+        "ELA-CNN sahte olasılığı": round(probs["cnn"], 3),
+        "ELA-EfficientNet-B0 sahte olasılığı": round(probs["effnet"], 3),
+        "ortalama": round(avg, 3),
+        "test sonuçları (CASIA 2.0)": meta.get("test", {}),
+    }
+    if image.format != "JPEG":
+        verdict += " (JPEG değil, sonuç güvenilir değil)"
+        details["not"] = ("Modeller JPEG görüntülerle eğitildi; ELA, sıkıştırılmamış formatlarda "
+                          "(PNG, BMP, TIFF) her yeri parlak gösterir.")
+    overlay = cv2.cvtColor(np.asarray(ela(image.pil)), cv2.COLOR_RGB2BGR)
+    return AnalysisResult(title=TITLE, verdict=verdict, details=details, overlay=overlay)
