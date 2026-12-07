@@ -10,5 +10,6 @@ torchvision
 timm
 # US5-US6
 ultralytics
+transformers
 # Labirent RL
 pygame
