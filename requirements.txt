@@ -1,0 +1,14 @@
+# Yeni paket gerekirse PR açıklamasına yazın.
+numpy
+pillow
+opencv-python
+streamlit
+pytest
+# US3
+torch
+torchvision
+timm
+# US5-US6
+ultralytics
+# Labirent RL
+pygame
