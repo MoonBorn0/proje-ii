@@ -85,7 +85,7 @@ Gereksinimlerdeki değişiklikler İşveren ile yazılı olarak (e-posta) kararl
 
 - **Ek-1:** Kullanıcı hikâyeleri ve puan dağılımı (bölüm 4; ayrıntılar GitHub Issues #1–#15)
 - **Ek-2:** STD test dökümanı → [STD.md](STD.md)
-- **Ek-3:** Görev panosu → https://github.com/users/MoonBorn0/projects/1
+- **Ek-3:** Görev panosu → https://github.com/users/MoonBorn0/projects/1 (ekran görüntüsü: `docs/taskboard.png`)
 - **Ek-4:** SonarQube analiz çıktısı → `docs/sonarqube.png`
 
 ## İmzalar
