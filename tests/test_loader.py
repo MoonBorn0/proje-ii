@@ -1,6 +1,7 @@
 """US1 white-box testleri."""
 import io
 
+import numpy as np
 import pytest
 from PIL import Image
 
@@ -61,3 +62,15 @@ def test_huge_image_gives_friendly_error(monkeypatch):
     monkeypatch.setattr(Image, "MAX_IMAGE_PIXELS", 100)  # 2x eşik aşılınca Pillow hata atar
     with pytest.raises(ImageLoadError):
         load_image(_bytes("PNG"))
+
+
+@pytest.mark.parametrize("fmt, values", [
+    ("PNG", np.linspace(0, 65535, 64 * 32).reshape(32, 64).astype(np.uint16)),  # 16 bit gri (tıbbi, tarayıcı)
+    ("TIFF", np.linspace(0, 1, 64 * 32).reshape(32, 64).astype(np.float32)),  # 0-1 arası float
+])
+def test_high_bit_depth_gray_keeps_contrast(fmt, values):
+    # Eskiden 255'te kırpılıyordu: 16 bit görüntü bembeyaz, float görüntü simsiyah oluyordu.
+    buf = io.BytesIO()
+    Image.fromarray(values).save(buf, format=fmt)
+    arr = np.asarray(load_image(buf.getvalue()).pil)
+    assert arr.min() <= 5 and arr.max() >= 250 and 100 < arr.mean() < 155

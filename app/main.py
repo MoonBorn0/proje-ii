@@ -114,6 +114,7 @@ with st.sidebar:
     sample = st.selectbox(
         "ya da örnek görüntü seç", [None, *SAMPLE_NAMES],
         format_func=lambda n: "—" if n is None else SAMPLE_NAMES[n], disabled=uploaded is not None,
+        placeholder="Örnek seçin",
     )
     st.caption("Yüklenen dosya örnek seçimine göre önceliklidir. "
                "İlk analiz modeller yüklenirken 10-20 saniye sürebilir.")
