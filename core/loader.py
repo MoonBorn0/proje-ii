@@ -15,6 +15,18 @@ class ImageLoadError(Exception):
     """Kullanıcıya gösterilecek, programı çökertmeyen yükleme hatası."""
 
 
+def _to_8bit(img: Image.Image) -> Image.Image:
+    """16 bit ve float gri görüntüleri 0-255'e ölçekler.
+
+    convert("RGB") bu modlarda değerleri 255'te kırpar: 16 bit görüntü bembeyaz, 0-1 arası float görüntü simsiyah olur.
+    """
+    if img.mode not in ("I", "F") and not img.mode.startswith("I;16"):
+        return img
+    a = np.nan_to_num(np.asarray(img, dtype=np.float64))
+    top = 1.0 if img.mode == "F" and a.max() <= 1.0 else 65535.0 if a.max() > 255 else 255.0
+    return Image.fromarray(np.clip(a * 255.0 / top, 0, 255).astype(np.uint8))
+
+
 def load_image(raw: bytes, name: str = "goruntu") -> LoadedImage:
     if not raw:
         raise ImageLoadError("Dosya boş.")
@@ -24,7 +36,7 @@ def load_image(raw: bytes, name: str = "goruntu") -> LoadedImage:
         img = Image.open(io.BytesIO(raw))
         fmt = ALIASES.get(img.format, img.format or "")
         img.seek(0)  # GIF/animasyon: ilk kare
-        rgb = ImageOps.exif_transpose(img).convert("RGB")  # telefonda dik çekilen fotoğraf
+        rgb = _to_8bit(ImageOps.exif_transpose(img)).convert("RGB")  # telefonda dik çekilen fotoğraf
     except Image.DecompressionBombError as e:
         raise ImageLoadError("Görüntü çok büyük (piksel sayısı sınırı aşıldı).") from e
     except (UnidentifiedImageError, OSError, ValueError) as e:

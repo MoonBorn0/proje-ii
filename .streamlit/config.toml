@@ -1,0 +1,3 @@
+[client]
+# Sunumda geliştirici düğmeleri (Deploy vb.) görünmesin
+toolbarMode = "viewer"
