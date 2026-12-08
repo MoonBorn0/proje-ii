@@ -12,4 +12,4 @@ timm
 ultralytics
 transformers
 # Labirent RL
-pygame
+pygame-ce  # pygame ile aynı "import pygame"; Python 3.14 için hazır paketi var

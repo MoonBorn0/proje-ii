@@ -27,7 +27,7 @@ Kara kutu test case'leri uygulama kullanılarak yürütülmüştür; "Gerçekle�
 
 ## White-box Testler (`pytest`)
 
-`pytest -v` çalıştırma sonucu: **51 passed, 0 skipped, 0 failed**.
+`pytest -v` çalıştırma sonucu: **52 passed, 0 skipped, 0 failed**.
 
 | Test | Dosya | Durum |
 |----|----|----|
@@ -37,4 +37,4 @@ Kara kutu test case'leri uygulama kullanılarak yürütülmüştür; "Gerçekle�
 | `test_clean_sample_photo_has_no_ai_tag`, `test_stable_diffusion_sample_png_detected`, `test_comfyui_sample_png_detected`, `test_xmp_and_c2pa_sample_jpg_detected`, `test_exif_software_known_ai_generator`, `test_xmp_digital_source_type_trained_algorithmic_media`, `test_c2pa_signature_without_other_tags`, `test_png_ztxt_and_itxt_compressed_chunks`, `test_jpeg_comment_ai_generator`, `test_corrupt_ztxt_and_minimal_png_do_not_crash` | `tests/test_metadata.py` | PASS (10 test) |
 | `test_ela_array_matches_training_input`, `test_two_models_give_probabilities`, `test_verdict_follows_both_models` (3 durum: ikisi sahte, ikisi gerçek, çelişki → Kararsız), `test_non_jpeg_is_flagged_as_unreliable`, `test_missing_models_without_internet_does_not_crash`, `test_models_downloaded_from_release` | `tests/test_forgery_ai.py` | PASS (8 test) |
 | `test_known_photos_person_count` (bus.jpg → 4, zidane.jpg → 2), `test_overlay_same_size_as_input`, `test_no_people_returns_zero_without_overlay`, `test_tiny_image_does_not_crash` | `tests/test_people.py` | PASS (5 test) |
-| `test_two_adults_get_adult_ages`, `test_only_visible_faces_are_counted`, `test_no_face_message_and_no_crash`, `test_tiny_image_does_not_crash` | `tests/test_age.py` | PASS (4 test) |
+| `test_two_adults_get_adult_ages`, `test_only_visible_faces_are_counted`, `test_no_face_message_and_no_crash`, `test_tiny_image_does_not_crash`, `test_age_model_uses_local_copy_first` | `tests/test_age.py` | PASS (5 test) |

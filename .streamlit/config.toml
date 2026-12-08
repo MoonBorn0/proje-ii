@@ -1,3 +1,7 @@
 [client]
 # Sunumda geliştirici düğmeleri (Deploy vb.) görünmesin
 toolbarMode = "viewer"
+
+[server]
+# core/loader.py ile aynı sınır (MAX_BYTES)
+maxUploadSize = 50

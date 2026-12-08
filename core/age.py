@@ -46,9 +46,13 @@ def _age_model():
     from transformers import AutoImageProcessor, AutoModelForImageClassification
 
     cache = str(MODELS / "hf")
-    processor = AutoImageProcessor.from_pretrained(AGE_MODEL, cache_dir=cache)
-    model = AutoModelForImageClassification.from_pretrained(AGE_MODEL, cache_dir=cache).eval()
-    return processor, model
+    try:  # önce models/hf içindeki kopya: internetsiz açılışta Hub'a bağlanmayı deneyip beklemez
+        processor = AutoImageProcessor.from_pretrained(AGE_MODEL, cache_dir=cache, local_files_only=True)
+        model = AutoModelForImageClassification.from_pretrained(AGE_MODEL, cache_dir=cache, local_files_only=True)
+    except OSError:  # ilk çalıştırma: indir
+        processor = AutoImageProcessor.from_pretrained(AGE_MODEL, cache_dir=cache)
+        model = AutoModelForImageClassification.from_pretrained(AGE_MODEL, cache_dir=cache)
+    return processor, model.eval()
 
 
 def detect_faces(bgr: np.ndarray) -> list[tuple[int, int, int, int, float]]:
