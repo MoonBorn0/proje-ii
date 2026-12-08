@@ -1,6 +1,6 @@
 # STD - Yazılım Test Dökümanı
 
-**Son güncelleme:** 7 Aralık 2026  
+**Son güncelleme:** 8 Aralık 2026  
 **Test Ortamı:** Windows 11, Python 3.14.4, Streamlit 1.68.0 (`streamlit run app/main.py`), pytest 9.2.0
 
 Kara kutu test case'leri uygulama kullanılarak yürütülmüştür; "Gerçekleşen" sütunu son çalıştırmanın çıktısıdır. White-box birim testleri `tests/` altındadır ve aşağıda listelenmiştir.
@@ -20,13 +20,13 @@ Kara kutu test case'leri uygulama kullanılarak yürütülmüştür; "Gerçekle�
 | TC-09 | US5 (Kişi olmayan görüntü) | Uygulama tarayıcıda açık | 1. İnsan içermeyen görüntüyü yükle.<br>2. "Kişi sayısı" sekmesini incele. | `tests/data/us2/clean_scene.png` (PNG, 520×380) | 0 kişi bildirilir, uygulama çökmez. | Karar: "Görüntüde kişi bulunamadı (0 kişi)"; işaretli görüntü üretilmedi. | PASS |
 | TC-10 | US6 (İki kişinin yaş tahmini) | Uygulama tarayıcıda açık | 1. Kenar çubuğundan "İki kişi (yaş tahmini)" örneğini seç.<br>2. "Yaş" sekmesinde yüz kutularını ve yaş tablosunu incele. | `app/samples/iki_kisi.jpg` (JPEG, 1280×720) | İki yüz bulunur, her yüze yetişkin yaş aralığında bir tahmin yazılır. | Karar: "1. kişi ~45 yaş (40-49), 2. kişi ~58 yaş (50-59)"; iki yüz kutusu ve yaş etiketi doğru yüzlerin üzerinde. | PASS |
 | TC-11 | US6 (Yüz olmayan görüntü) | Uygulama tarayıcıda açık | 1. Yüz içermeyen görüntüyü yükle.<br>2. "Yaş" sekmesini incele. | `tests/data/us2/clean_scene.png` (PNG, 520×380) | "Yüz bulunamadı" bildirilir, uygulama çökmez. | Karar: "Görüntüde yüz bulunamadı"; yüz sayısı 0. | PASS |
-| TC-12 | US3 (Yapay zekâ ile sahtecilik, iki model) | Model ağırlıkları `models/` altında | 1. JPEG görüntü yükle.<br>2. "Yapay zekâ ile sahtecilik" sekmesinde ELA haritasını ve iki modelin olasılığını incele. | `app/samples/iki_kisi.jpg` (JPEG) | ELA-CNN ve ELA-EfficientNet-B0 için ayrı sahte olasılığı ve ELA haritası gösterilir. | Model ağırlıkları henüz yüklenmedi; kart "Yapay zekâ modelleri indirilemedi" uyarısı gösteriyor, uygulama çökmüyor. | BEKLİYOR |
+| TC-12 | US3 (Yapay zekâ ile sahtecilik, iki model) | Model ağırlıkları GitHub Releases `us3-modeller` sürümünden ilk çalıştırmada indirilir | 1. JPEG görüntü yükle.<br>2. "Yapay zekâ ile sahtecilik" sekmesinde ELA haritasını ve iki modelin olasılığını incele.<br>3. Aynısını CASIA 2.0 test ayrımı (951 görüntü) için tekrarla. | `app/samples/temiz_foto.jpg`, `app/samples/iki_kisi.jpg`, CASIA 2.0 test ayrımı | İki modelin ayrı sahte olasılığı ve ELA haritası gösterilir; iki model aynı kararı verirse sonuç bildirilir, farklı karar verirse "Kararsız" denir. | temiz_foto.jpg: CNN 0,031 / EfficientNet 0,001 → "Sahtecilik izi bulunmadı". iki_kisi.jpg (çok sıkıştırılmış JPEG): CNN 0,413 / EfficientNet 0,877 → "Kararsız". CASIA test ayrımı: ELA-CNN doğruluk 0,932 / F1 0,851; ELA-EfficientNet-B0 doğruluk 0,958 / F1 0,905; ortak kuralla görüntülerin %5,8'i kararsız, karar verilenlerde doğruluk 0,972 / F1 0,934. | PASS |
 | TC-13 | US1 (Çok büyük görüntü) | Uygulama tarayıcıda açık | 1. 14000×13000 piksellik (182 megapiksel) PNG yükle.<br>2. Ekrandaki mesajı gözlemle. | `dev.png` (PNG, 556 KB, 14000×13000) | Uygulama çökmez, görüntünün çok büyük olduğu bildirilir. | Ekranda "Görüntü çok büyük (piksel sayısı sınırı aşıldı)." uyarısı gösterildi; uygulama çökmedi. | PASS |
 | TC-14 | Arayüz (özet, sekmeler, örnekler) | Uygulama tarayıcıda açık | 1. Kenar çubuğundaki 5 örnek görüntüyü sırayla seç.<br>2. Her birinde özet kartlarını ve 5 sekmeyi kontrol et.<br>3. Daha önce seçilen bir örneği tekrar seç. | `app/samples/` altındaki 5 görüntü | Her görüntüde 5 özet kartı renkli durum rozetiyle ve 5 sekme gösterilir; tekrar seçilen görüntünün sonuçları önbellekten anında gelir. | 5 örneğin hepsinde hata oluşmadı; kopyala-taşı örneğinde US2, AI üretimi örneğinde US4 turuncu "Şüpheli" gösterildi; tekrar seçimde analizler yeniden çalışmadı (ilk 9,55 sn, tekrar 0,08 sn). | PASS |
 
 ## White-box Testler (`pytest`)
 
-`pytest -v` çalıştırma sonucu: **46 passed, 0 skipped, 0 failed**.
+`pytest -v` çalıştırma sonucu: **49 passed, 0 skipped, 0 failed**.
 
 | Test | Dosya | Durum |
 |----|----|----|
@@ -34,6 +34,6 @@ Kara kutu test case'leri uygulama kullanılarak yürütülmüştür; "Gerçekle�
 | `test_every_registered_module_returns_result_without_crashing`, `test_crashing_module_does_not_crash_app` | `tests/test_registry.py` | PASS (2 test) |
 | `test_clean_sample_file_is_clean`, `test_copy_move_sample_file_is_flagged`, `test_all_three_algorithms_reported_and_no_surf`, `test_tiny_and_uniform_images_do_not_crash`, `test_large_image_preserves_overlay_dimensions`, `test_striped_background_does_not_false_positive` | `tests/test_forgery_classic.py` | PASS (6 test) |
 | `test_clean_sample_photo_has_no_ai_tag`, `test_stable_diffusion_sample_png_detected`, `test_comfyui_sample_png_detected`, `test_xmp_and_c2pa_sample_jpg_detected`, `test_exif_software_known_ai_generator`, `test_xmp_digital_source_type_trained_algorithmic_media`, `test_c2pa_signature_without_other_tags`, `test_png_ztxt_and_itxt_compressed_chunks`, `test_jpeg_comment_ai_generator`, `test_corrupt_ztxt_and_minimal_png_do_not_crash` | `tests/test_metadata.py` | PASS (10 test) |
-| `test_ela_array_matches_training_input`, `test_two_models_give_probabilities`, `test_non_jpeg_is_flagged_as_unreliable`, `test_missing_models_without_internet_does_not_crash`, `test_models_downloaded_from_release` | `tests/test_forgery_ai.py` | PASS (5 test) |
+| `test_ela_array_matches_training_input`, `test_two_models_give_probabilities`, `test_verdict_follows_both_models` (3 durum: ikisi sahte, ikisi gerçek, çelişki → Kararsız), `test_non_jpeg_is_flagged_as_unreliable`, `test_missing_models_without_internet_does_not_crash`, `test_models_downloaded_from_release` | `tests/test_forgery_ai.py` | PASS (8 test) |
 | `test_known_photos_person_count` (bus.jpg → 4, zidane.jpg → 2), `test_overlay_same_size_as_input`, `test_no_people_returns_zero_without_overlay`, `test_tiny_image_does_not_crash` | `tests/test_people.py` | PASS (5 test) |
 | `test_two_adults_get_adult_ages`, `test_only_visible_faces_are_counted`, `test_no_face_message_and_no_crash`, `test_tiny_image_does_not_crash` | `tests/test_age.py` | PASS (4 test) |

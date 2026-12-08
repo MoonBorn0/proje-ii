@@ -53,9 +53,22 @@ def test_two_models_give_probabilities(random_weights):
     assert result.title == fa.TITLE
     for key in ("ELA-CNN sahte olasılığı", "ELA-EfficientNet-B0 sahte olasılığı"):
         assert 0.0 <= result.details[key] <= 1.0
-    assert result.verdict in ("Sahtecilik şüphesi var", "Sahtecilik izi bulunmadı")
+    assert result.verdict in ("Sahtecilik şüphesi var", "Sahtecilik izi bulunmadı",
+                              "Kararsız: iki model farklı karar verdi")
     assert result.overlay.shape == image.bgr.shape
     assert result.details["test sonuçları (CASIA 2.0)"]["ela_effnet"]["accuracy"] == 0.95
+
+
+@pytest.mark.parametrize("cnn, effnet, level, start", [
+    (0.9, 0.8, "warn", "Sahtecilik şüphesi"),
+    (0.1, 0.2, "ok", "Sahtecilik izi bulunmadı"),
+    (0.41, 0.88, "info", "Kararsız"),  # iki model çelişiyor: ortalama 0.645 olsa da karar verilmez
+])
+def test_verdict_follows_both_models(random_weights, monkeypatch, cnn, effnet, level, start):
+    monkeypatch.setattr(fa, "predict", lambda img: {"cnn": cnn, "effnet": effnet})
+    result = fa.analyze(load_image(PHOTO.read_bytes(), "zidane.jpg"))
+    assert result.level == level and result.verdict.startswith(start)
+    assert ("kararsızlık" in result.details) == (level == "info")
 
 
 def test_non_jpeg_is_flagged_as_unreliable(random_weights):
