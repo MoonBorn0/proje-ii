@@ -48,3 +48,29 @@ def test_no_face_message_and_no_crash():
 
 def test_tiny_image_does_not_crash():
     assert analyze(_png(np.zeros((3, 3, 3), np.uint8))).details["yüz_sayısı"] == 0
+
+
+def test_age_model_uses_local_copy_first(monkeypatch):
+    # İnternetsiz açılışta Hub'a gitmeden models/hf'deki kopyayı kullanmalı; kopya yoksa indirmeli.
+    import transformers
+
+    import core.age as age
+
+    calls = []
+
+    def fake(local_ok):
+        def from_pretrained(name, cache_dir=None, local_files_only=False):
+            calls.append(local_files_only)
+            if local_files_only and not local_ok:
+                raise OSError("yerelde yok")
+            return type("M", (), {"eval": lambda self: self})()
+        return from_pretrained
+
+    for local_ok, expected in ((True, [True, True]), (False, [True, False, False])):
+        calls.clear()
+        monkeypatch.setattr(transformers.AutoImageProcessor, "from_pretrained", fake(local_ok))
+        monkeypatch.setattr(transformers.AutoModelForImageClassification, "from_pretrained", fake(local_ok))
+        age._age_model.cache_clear()
+        age._age_model()
+        assert calls == expected
+    age._age_model.cache_clear()

@@ -5,13 +5,22 @@ Teslim: **17 Aralık Perşembe**, kod dondurma: **16 Aralık akşamı**.
 
 ## Kurulum
 
+Python 3.14 (3.14.4 ile denendi), Windows PowerShell:
+
 ```powershell
 py -3 -m venv .venv
 .venv\Scripts\Activate.ps1
 pip install -r requirements.txt
+python modelleri_indir.py
 pytest
 streamlit run app/main.py
 ```
+
+- `python modelleri_indir.py` bütün model dosyalarını (yaklaşık 370 MB) `models/` klasörüne indirir. **İnternet varken bir kez** çalıştırın; sonra uygulama ve testler internetsiz çalışır.
+- Uygulama tarayıcıda `http://localhost:8501` adresinde açılır.
+- `Activate.ps1` "betik çalıştırma devre dışı" hatası verirse: `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`
+
+**Sıfırdan kurulum denemesi (16 Aralık öncesi):** repo boş bir klasöre klonlandı ve yukarıdaki adımlarla kuruldu. Ardından ağ bağlantısı kesilmiş hâlde uygulama açıldı; 5 örnek görüntüde altı analizin hepsi sonuç verdi ve hiç hata çıkmadı.
 
 ## Mimari notları
 
