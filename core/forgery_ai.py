@@ -133,17 +133,26 @@ def analyze(image: LoadedImage) -> AnalysisResult:
         )
     _, meta = _models()
     avg = (probs["cnn"] + probs["effnet"]) / 2
-    verdict = "Sahtecilik şüphesi var" if avg >= THRESHOLD else "Sahtecilik izi bulunmadı"
+    votes = {p >= THRESHOLD for p in probs.values()}
+    if len(votes) > 1:  # iki model farklı karar verdi: ortalamaya güvenip tek tarafı seçme
+        verdict, level = "Kararsız: iki model farklı karar verdi", "info"
+    elif avg >= THRESHOLD:
+        verdict, level = "Sahtecilik şüphesi var", "warn"
+    else:
+        verdict, level = "Sahtecilik izi bulunmadı", "ok"
     details = {
         "ELA-CNN sahte olasılığı": round(probs["cnn"], 3),
         "ELA-EfficientNet-B0 sahte olasılığı": round(probs["effnet"], 3),
         "ortalama": round(avg, 3),
         "test sonuçları (CASIA 2.0)": meta.get("test", {}),
     }
+    if level == "info":
+        details["kararsızlık"] = ("Modeller eğitimde görmediği türden görüntülerde (ör. çok sıkıştırılmış "
+                                  "JPEG) çelişebilir; bu durumda sonuç bildirilmez.")
     if image.format != "JPEG":
         verdict += " (JPEG değil, sonuç güvenilir değil)"
         details["not"] = ("Modeller JPEG görüntülerle eğitildi; ELA, sıkıştırılmamış formatlarda "
                           "(PNG, BMP, TIFF) her yeri parlak gösterir.")
     overlay = cv2.cvtColor(np.asarray(ela(image.pil)), cv2.COLOR_RGB2BGR)
     return AnalysisResult(title=TITLE, verdict=verdict, details=details, overlay=overlay,
-                          level="warn" if avg >= THRESHOLD else "ok")
+                          level=level)
