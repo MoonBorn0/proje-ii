@@ -13,3 +13,6 @@ models/
 .idea/
 coverage.xml
 .coverage
+
+# Labirent ve Fare: egit.py çıktısı (yeniden üretilebilir)
+extras/labirent-fare-rl/q_tablosu.npy

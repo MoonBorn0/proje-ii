@@ -1,0 +1,160 @@
+"""Q-learning tabanlı pekiştirmeli öğrenme ajanı ve eğitim yardımcıları."""
+
+from __future__ import annotations
+
+from pathlib import Path
+import numpy as np
+
+from labirent import Labirent
+
+
+class QAjan:
+    """Tablo tabanlı (tabular) Q-learning ajanı."""
+
+    def __init__(
+        self,
+        satir_sayisi: int,
+        sutun_sayisi: int,
+        alfa: float = 0.2,
+        gama: float = 0.95,
+        epsilon: float = 1.0,
+        epsilon_azalma: float = 0.995,
+        epsilon_min: float = 0.05,
+        tohum: int | None = None,
+    ) -> None:
+        self.satir_sayisi = satir_sayisi
+        self.sutun_sayisi = sutun_sayisi
+        self.alfa = alfa                        # Öğrenme hızı (α)
+        self.gama = gama                        # İndirim faktörü (γ)
+        self.baslangic_epsilon = epsilon
+        self.epsilon = epsilon                  # Keşif oranı (ε)
+        self.epsilon_azalma = epsilon_azalma    # Her bölüm sonu ε çarpımı
+        self.epsilon_min = epsilon_min          # ε alt sınırı
+        self.tohum = tohum
+
+        # Tekrar üretilebilir rastgelelik için NumPy üreteci
+        self.rng = np.random.default_rng(tohum)
+
+        # Q-tablosu: (satır, sütun, 4 eylem)
+        self.q_tablosu = np.zeros((satir_sayisi, sutun_sayisi, 4), dtype=np.float64)
+
+    def eylem_sec(self, durum: tuple[int, int], kesif: bool = True) -> int:
+        """Epsilon-greedy politikasıyla eylem seçer; eşitlikleri rastgele kırar."""
+        if kesif and self.rng.random() < self.epsilon:
+            return int(self.rng.integers(0, 4))
+
+        r, c = durum
+        degerler = self.q_tablosu[r, c]
+        en_buyuk = float(np.max(degerler))
+        # Eşit (veya sayısal olarak çok yakın) en yüksek değerler arasında rastgele seç
+        en_iyiler = np.flatnonzero(np.isclose(degerler, en_buyuk, atol=1e-12, rtol=0.0))
+        return int(self.rng.choice(en_iyiler))
+
+    def ogren(
+        self,
+        durum: tuple[int, int],
+        eylem: int,
+        odul: float,
+        yeni_durum: tuple[int, int],
+        bitti: bool,
+    ) -> None:
+        """Standart Q-learning güncellemesi yapar.
+
+        Formül:
+            Q(s,a) ← Q(s,a) + α [r + γ·max Q(s',·) − Q(s,a)]
+        """
+        r, c = durum
+        yr, yc = yeni_durum
+        mevcut_q = self.q_tablosu[r, c, eylem]
+
+        if bitti:
+            hedef = float(odul)
+        else:
+            hedef = float(odul) + self.gama * float(np.max(self.q_tablosu[yr, yc]))
+
+        # Q(s,a) ← Q(s,a) + α [r + γ·max Q(s',·) − Q(s,a)]
+        self.q_tablosu[r, c, eylem] = mevcut_q + self.alfa * (hedef - mevcut_q)
+
+    def bolum_bitti(self) -> None:
+        """Bölüm sonunda keşif oranını (epsilon) alt sınıra kadar azaltır."""
+        self.epsilon = max(self.epsilon_min, self.epsilon * self.epsilon_azalma)
+
+    def sifirla(self) -> None:
+        """Q-tablosunu, epsilon değerini ve rastgelelik üretecini sıfırlar."""
+        self.q_tablosu.fill(0.0)
+        self.epsilon = self.baslangic_epsilon
+        self.rng = np.random.default_rng(self.tohum)
+
+    def kaydet(self, yol: str | Path) -> Path:
+        """Q-tablosunu .npy dosyasına kaydeder."""
+        dosya_yolu = Path(yol)
+        if dosya_yolu.suffix.lower() != ".npy":
+            dosya_yolu = Path(f"{dosya_yolu}.npy")
+        np.save(dosya_yolu, self.q_tablosu)
+        return dosya_yolu
+
+    def yukle(self, yol: str | Path) -> None:
+        """Q-tablosunu .npy dosyasından yükler."""
+        dosya_yolu = Path(yol)
+        if dosya_yolu.suffix.lower() != ".npy":
+            dosya_yolu = Path(f"{dosya_yolu}.npy")
+        if not dosya_yolu.exists():
+            raise FileNotFoundError(f"Q-tablosu dosyası bulunamadı: {dosya_yolu}")
+
+        yuklenen = np.load(dosya_yolu)
+        if yuklenen.shape != self.q_tablosu.shape:
+            raise ValueError(
+                f"Q-tablosu boyutu uyumsuz: beklenen {self.q_tablosu.shape}, "
+                f"dosyadaki {yuklenen.shape}"
+            )
+        self.q_tablosu = yuklenen.astype(np.float64, copy=True)
+
+
+def egit(
+    labirent: Labirent,
+    ajan: QAjan,
+    bolum_sayisi: int,
+) -> tuple[list[int], list[float]]:
+    """Ajanı belirtilen bölüm sayısı boyunca görselsiz ve hızlı biçimde eğitir.
+
+    Döndürür:
+        (adim_sayilari, toplam_oduller): Her bölümün adım sayısı ve toplam ödülü.
+    """
+    adim_sayilari: list[int] = []
+    toplam_oduller: list[float] = []
+
+    for _ in range(bolum_sayisi):
+        durum = labirent.reset()
+        bitti = False
+        bolum_odulu = 0.0
+
+        while not bitti:
+            eylem = ajan.eylem_sec(durum, kesif=True)
+            yeni_durum, odul, bitti = labirent.adim(eylem)
+            ajan.ogren(durum, eylem, odul, yeni_durum, bitti)
+            durum = yeni_durum
+            bolum_odulu += odul
+
+        ajan.bolum_bitti()
+        adim_sayilari.append(labirent.adim_sayisi)
+        toplam_oduller.append(bolum_odulu)
+
+    return adim_sayilari, toplam_oduller
+
+
+def ogrenilen_yol(labirent: Labirent, ajan: QAjan) -> list[tuple[int, int]]:
+    """Açgözlü (keşifsiz) politika ile F'den gidilen hücre listesini döndürür.
+
+    Ajan döngüye girerse labirentin adım sınırında (maks_adim) durur.
+    """
+    durum = labirent.reset()
+    yol: list[tuple[int, int]] = [durum]
+    bitti = False
+
+    while not bitti:
+        eylem = ajan.eylem_sec(durum, kesif=False)
+        yeni_durum, _odul, bitti = labirent.adim(eylem)
+        yol.append(yeni_durum)
+        durum = yeni_durum
+
+    return yol
