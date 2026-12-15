@@ -17,6 +17,16 @@ Bölümler (episode) ilerledikçe fare rastgele dolaşmayı azaltır, duvar ve k
 
 ---
 
+## Açılış menüsü
+
+Oyun açılınca ana menü gelir. Önce labirenti seçersin: Kolay (8x8), Kapanlı (12x12) ya da Rastgele. Sonra modu seçersin:
+
+- **Fare Öğrensin (Q-Learning):** Fare peyniri deneme-yanılma ile bulmayı öğrenir.
+- **Kendin Oyna (Yön Tuşları):** Fareyi ok tuşlarıyla ya da W/A/S/D ile sen yönetirsin. Peyniri bulunca adım sayın, en kısa yolla karşılaştırılır. O oturumdaki en iyi skorun bilgi panelinde görünür. `R` veya `Enter` ile baştan başlarsın.
+- **Çıkış.**
+
+Menüde fareyle tıklayabilir ya da klavyeyle seçebilirsin: Yukarı/Aşağı düğme seçer, Sol/Sağ labirent seçer, Enter başlatır. Oyun içinde `Esc` seni ana menüye döndürür.
+
 ## Kontroller
 
 | Tuş | İşlev |
@@ -25,13 +35,13 @@ Bölümler (episode) ilerledikçe fare rastgele dolaşmayı azaltır, duvar ve k
 | `+` / `−` | Animasyon hızını artırır / azaltır (`2` – `320` adım/sn) |
 | `E` | 500 bölümü görselsiz ve hızlı eğitir, ardından ekranı günceller |
 | `G` | Öğrenilmiş yolu keşifsiz (açgözlü) politika ile adım adım gösterir |
-| `M` | Elle oyun moduna geçer (ok tuşlarıyla fareyi yönet); tekrar `M` ile eğitime döner |
+| `M` | Elle oyun moduna geçer (ok tuşları / W-A-S-D ile fareyi yönet); tekrar `M` ile eğitime döner |
 | `H` | Q-değerleri ısı haritasını ve en iyi eylem oklarını açar / kapatır |
 | `1` / `2` | Hazır labirentlere geçer (`1`: 8×8 kolay, `2`: 12×12 kapanlı) ve Q-tablosunu sıfırlar |
 | `N` | Yığın tabanlı DFS ile yeni rastgele labirent üretir ve Q-tablosunu sıfırlar |
-| `S` / `L` | Q-tablosunu `q_tablosu.npy` dosyasına kaydeder / yükler |
+| `S` / `L` | Q-tablosunu `q_tablosu.npy` dosyasına kaydeder / yükler (elle oyunda `S` aşağı demektir) |
 | `R` | Ajanı, Q-tablosunu ve istatistikleri sıfırlar |
-| `Esc` | Uygulamadan çıkar |
+| `Esc` | Ana menüye döner (menüdeyken uygulamadan çıkar) |
 
 ---
 
@@ -83,9 +93,17 @@ Komut satırı eğitimi her 100 bölümde ortalama adım sayısını, ortalama �
 | Olay | Ödül ($r$) | Bölüm Biter mi? | Amaç |
 | --- | :---: | :---: | --- |
 | Normal boş hücreye adım | `-1` | Hayır | Gereksiz dolaşmayı azaltıp en kısa yolu teşvik eder |
+| Aynı bölümde daha önce bulunulan hücreye geri dönme | `-1 + (-3) = -4` | Hayır | Git-gel yapmayı caydırır |
 | Duvara veya sınır dışına çarpma | `-5` | Hayır (yerinde kalır) | Duvarlara çarpmayı hızla caydırır |
 | Kapana girme (`K`) | `-100` | Evet | Tehlikeli hücrelerden kesin olarak kaçınmayı öğretir |
 | Peynire ulaşma (`P`) | `+100` | Evet | Hedefe ulaşmayı güçlü biçimde ödüllendirir |
+
+### Merak: yanlış yolu anlayınca başka yol denemek
+
+Eğitimin başında ε büyük olduğu için fare çoğunlukla rastgele hareket eder. Bu yüzden önceki sürümde aynı iki hücre arasında çok git-gel yapıyordu. Bunu iki ekle azalttık; Q-learning formülü değişmedi:
+
+1. **Geri dönme cezası:** Ortam, her bölümde gezilen hücreleri tutar. Fare aynı bölümde daha önce bulunduğu bir hücreye dönerse ek `-3` ceza alır (`ODUL_TEKRAR`).
+2. **Merak (ziyaret sayısına dayalı keşfin basit hali):** Rastgele keşif adımında fare yalnızca o bölümde henüz gitmediği komşu hücreler arasından seçim yapar; kapanlar bu listeye girmez. Hepsi gezildiyse (çıkmaz sokak) eskisi gibi dört yönden rastgele seçer. Q değerleri eşitken de gidilmemiş hücreye yönelir. Böylece çıkmaz bir yola girip geri döndüğünde, aynı yere tekrar girmek yerine başka bir yolu dener.
 
 ### Q-Tablosu ve Güncelleme Formülü
 
@@ -120,9 +138,11 @@ Her labirent `egit.py` ile 1000 bölüm eğitildi; tohum 42, varsayılan paramet
 
 | Labirent | En kısa yol (BFS) | İlk 100 bölüm ort. adım | Son 100 bölüm ort. adım | Öğrenilen yol (keşifsiz) |
 | :--- | :---: | :---: | :---: | :---: |
-| 1 - Kolay (8x8) | 10 | 74.1 | 10.6 | **10 adım** (optimum) |
-| 2 - Kapanlı (12x12) | 18 | 84.0 | 19.1 | **18 adım** (optimum) |
-| Rastgele (11x11, tohum 42) | 48 | 290.2 | 50.8 | **48 adım** (optimum) |
+| 1 - Kolay (8x8) | 10 | 34.7 (meraksız: 74.1) | 10.1 | **10 adım** (optimum) |
+| 2 - Kapanlı (12x12) | 18 | 33.3 (meraksız: 84.0) | 18.2 | **18 adım** (optimum) |
+| Rastgele (11x11, tohum 42) | 48 | 74.2 (meraksız: 290.2) | 48.0 | **48 adım** (optimum) |
+
+Merak ve geri dönme cezası ilk 100 bölümdeki ortalama adım sayısını yarıdan fazla azalttı; aynı hücreye geri dönme sayısı bölüm başına 6-14'e indi. Son 100 bölümde bu sayı neredeyse 0.
 
 Son 100 bölümün ortalaması en kısa yoldan biraz uzun. Bunun sebebi eğitim sırasında ε=0.05 ile hâlâ ara sıra rastgele adım atılmasıdır. Keşif kapatıldığında (`G` tuşu) fare üç labirentte de tam en kısa yolu izler.
 

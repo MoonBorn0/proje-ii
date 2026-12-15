@@ -146,7 +146,7 @@ def main(argv: list[str] | None = None) -> None:
 
     while kalan > 0:
         parca = min(rapor_araligi, kalan)
-        adimlar, oduller = egit(labirent, ajan, parca)
+        adimlar, oduller, tekrarlar = egit(labirent, ajan, parca, tekrarlari_dondur=True)
         tum_adimlar.extend(adimlar)
         tum_oduller.extend(oduller)
         tamamlanan += parca
@@ -157,7 +157,8 @@ def main(argv: list[str] | None = None) -> None:
         print(
             f"Bölüm {tamamlanan:4d}/{args.bolum} | "
             f"Son {parca:3d} bölüm ort. adım: {ort_adim:6.2f} | "
-            f"Ort. ödül: {ort_odul:7.2f} | ε = {ajan.epsilon:.3f}"
+            f"Ort. ödül: {ort_odul:7.2f} | ort. tekrar ziyaret: {np.mean(tekrarlar):6.2f} | "
+            f"ε = {ajan.epsilon:.3f}"
         )
 
     print("-" * 72)

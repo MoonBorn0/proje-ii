@@ -38,9 +38,18 @@ class QAjan:
         # Q-tablosu: (satır, sütun, 4 eylem)
         self.q_tablosu = np.zeros((satir_sayisi, sutun_sayisi, 4), dtype=np.float64)
 
-    def eylem_sec(self, durum: tuple[int, int], kesif: bool = True) -> int:
-        """Epsilon-greedy politikasıyla eylem seçer; eşitlikleri rastgele kırar."""
+    def eylem_sec(
+        self, durum: tuple[int, int], kesif: bool = True, labirent: Labirent | None = None
+    ) -> int:
+        """Keşifte ve eşit Q değerlerinde yeni hücreleri tercih eder.
+
+        Bu merak tabanlı keşif, ziyaret sayısına dayalı keşfin basit bir halidir.
+        """
         if kesif and self.rng.random() < self.epsilon:
+            if labirent is not None:
+                yeni = labirent.gidilmemis_eylemler(durum)
+                if yeni:
+                    return int(self.rng.choice(yeni))
             return int(self.rng.integers(0, 4))
 
         r, c = durum
@@ -48,6 +57,11 @@ class QAjan:
         en_buyuk = float(np.max(degerler))
         # Eşit (veya sayısal olarak çok yakın) en yüksek değerler arasında rastgele seç
         en_iyiler = np.flatnonzero(np.isclose(degerler, en_buyuk, atol=1e-12, rtol=0.0))
+        if labirent is not None and len(en_iyiler) > 1:
+            yeni = labirent.gidilmemis_eylemler(durum)
+            adaylar = [e for e in en_iyiler if e in yeni]
+            if adaylar:
+                return int(self.rng.choice(adaylar))
         return int(self.rng.choice(en_iyiler))
 
     def ogren(
@@ -114,14 +128,17 @@ def egit(
     labirent: Labirent,
     ajan: QAjan,
     bolum_sayisi: int,
-) -> tuple[list[int], list[float]]:
+    *,
+    tekrarlari_dondur: bool = False,
+) -> tuple[list[int], list[float]] | tuple[list[int], list[float], list[int]]:
     """Ajanı belirtilen bölüm sayısı boyunca görselsiz ve hızlı biçimde eğitir.
 
-    Döndürür:
-        (adim_sayilari, toplam_oduller): Her bölümün adım sayısı ve toplam ödülü.
+    Her bölümün adım sayısını ve toplam ödülünü iki liste olarak döndürür.
+    İstenirse üçüncü liste bölüm başına tekrar ziyaret sayılarını içerir.
     """
     adim_sayilari: list[int] = []
     toplam_oduller: list[float] = []
+    tekrar_sayilari: list[int] = []
 
     for _ in range(bolum_sayisi):
         durum = labirent.reset()
@@ -129,7 +146,7 @@ def egit(
         bolum_odulu = 0.0
 
         while not bitti:
-            eylem = ajan.eylem_sec(durum, kesif=True)
+            eylem = ajan.eylem_sec(durum, kesif=True, labirent=labirent)
             yeni_durum, odul, bitti = labirent.adim(eylem)
             ajan.ogren(durum, eylem, odul, yeni_durum, bitti)
             durum = yeni_durum
@@ -138,7 +155,10 @@ def egit(
         ajan.bolum_bitti()
         adim_sayilari.append(labirent.adim_sayisi)
         toplam_oduller.append(bolum_odulu)
+        tekrar_sayilari.append(labirent.tekrar_sayisi)
 
+    if tekrarlari_dondur:
+        return adim_sayilari, toplam_oduller, tekrar_sayilari
     return adim_sayilari, toplam_oduller
 
 

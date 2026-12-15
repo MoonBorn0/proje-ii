@@ -26,6 +26,7 @@ from labirent import (
     ODUL_DUVAR,
     ODUL_KAPAN,
     ODUL_PEYNIR,
+    ODUL_TEKRAR,
     Labirent,
 )
 
@@ -50,6 +51,40 @@ def test_duvara_carpma_yerinde_kalir_ve_eksi_bes_odul() -> None:
     assert yeni_durum_2 == (1, 1)
     assert odul_2 == -5
     assert bitti_2 is False
+    assert labirent.tekrar_sayisi == 0
+
+
+def test_tekrar_cezasi_yalnizca_ayni_bolumde_uygulanir() -> None:
+    labirent = Labirent(KUCUK_LABIRENT)
+    assert labirent.adim(EYLEM_SAG)[1] == ODUL_ADIM
+    assert labirent.adim(EYLEM_SOL)[1] == ODUL_ADIM + ODUL_TEKRAR
+    assert labirent.tekrar_sayisi == 1
+
+    labirent.reset()
+    assert labirent.tekrar_sayisi == 0
+    assert labirent.ziyaret_edilen == {labirent.baslangic}
+    assert labirent.adim(EYLEM_SAG)[1] == ODUL_ADIM
+
+
+def test_gidilmemis_eylemler_duvar_kapan_ve_gezilenleri_dislar() -> None:
+    labirent = Labirent(KUCUK_LABIRENT)
+    assert labirent.gidilmemis_eylemler() == [EYLEM_SAG]
+    labirent.adim(EYLEM_SAG)
+    assert labirent.gidilmemis_eylemler(labirent.baslangic) == []
+    assert set(labirent.gidilmemis_eylemler()) == {EYLEM_SAG, EYLEM_ASAGI}
+
+
+def test_merak_kesifte_ve_esitlikte_yeni_hucreyi_secer() -> None:
+    labirent = Labirent(KUCUK_LABIRENT)
+    ajan = QAjan(labirent.satir_sayisi, labirent.sutun_sayisi, tohum=42)
+    durum = labirent.baslangic
+    for kesif in (True, False):
+        assert ajan.eylem_sec(durum, kesif, labirent) == EYLEM_SAG
+
+    labirent.adim(EYLEM_SAG)
+    durum = labirent.fare_konum
+    ajan.q_tablosu[durum][EYLEM_SOL] = 1
+    assert ajan.eylem_sec(durum, kesif=False, labirent=labirent) == EYLEM_SOL
 
 
 def test_peynire_ulasma_bitti_ve_arti_yuz_odul() -> None:
@@ -107,6 +142,37 @@ def test_hazir_labirent_2_kapanli_ve_cozulebilir() -> None:
     labirent = Labirent.hazir(2)
     assert len(labirent.kapanlar) >= 1
     assert labirent.en_kisa_yol_uzunlugu() > 0
+
+
+@pytest.mark.parametrize("numara", [1, 2])
+def test_merak_ilk_yuz_bolumde_ortalama_adimi_azaltir(numara: int) -> None:
+    labirent = Labirent.hazir(numara)
+    ajan = QAjan(labirent.satir_sayisi, labirent.sutun_sayisi, tohum=42)
+    meraksiz_adimlar = []
+    for _ in range(100):
+        durum = labirent.reset()
+        while not labirent.bitti:
+            eylem = ajan.eylem_sec(durum, kesif=True, labirent=None)
+            yeni_durum, odul, bitti = labirent.adim(eylem)
+            ajan.ogren(durum, eylem, odul, yeni_durum, bitti)
+            durum = yeni_durum
+        ajan.bolum_bitti()
+        meraksiz_adimlar.append(labirent.adim_sayisi)
+
+    ajan.sifirla()
+    adimlar, _, tekrarlar = egit(labirent, ajan, 100, tekrarlari_dondur=True)
+    assert len(tekrarlar) == 100
+    assert tekrarlar[-1] == labirent.tekrar_sayisi
+    assert np.mean(adimlar) <= 0.70 * np.mean(meraksiz_adimlar)
+
+
+@pytest.mark.parametrize("labirent", [Labirent.hazir(2), Labirent.rastgele(tohum=42)])
+def test_kapanli_ve_rastgele_labirentte_en_kisa_yol_ogrenilir(labirent: Labirent) -> None:
+    ajan = QAjan(labirent.satir_sayisi, labirent.sutun_sayisi, tohum=42)
+    egit(labirent, ajan, 1000)
+    yol = ogrenilen_yol(labirent, ajan)
+    assert yol[-1] == labirent.peynir
+    assert len(yol) - 1 == labirent.en_kisa_yol_uzunlugu()
 
 
 def test_hazir_labirent_1_egitim_en_kisa_yolu_ogrenir_ve_adim_azalir() -> None:

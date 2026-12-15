@@ -34,6 +34,7 @@ EYLEM_ADLARI: tuple[str, ...] = ("Yukarı", "Sağ", "Aşağı", "Sol")
 
 # Ödül sabitleri
 ODUL_ADIM = -1      # Her geçerli adımda küçük ceza (kısa yolu teşvik eder)
+ODUL_TEKRAR = -3    # Aynı bölümde gezilen bir hücreye dönüşte ek ceza
 ODUL_DUVAR = -5     # Duvara veya sınır dışına çarpma cezası (fare yerinde kalır)
 ODUL_KAPAN = -100   # Kapana yakalanma cezası (bölüm biter)
 ODUL_PEYNIR = 100   # Peynire ulaşma ödülü (bölüm biter)
@@ -115,9 +116,7 @@ class Labirent:
         # Bölüm başına adım sınırı: toplam hücre sayısının 4 katı
         self.maks_adim: int = 4 * self.satir_sayisi * self.sutun_sayisi
 
-        self.fare_konum: tuple[int, int] = self.baslangic
-        self.adim_sayisi: int = 0
-        self.bitti: bool = False
+        self.reset()
 
     @classmethod
     def hazir(cls, numara: int) -> "Labirent":
@@ -220,9 +219,23 @@ class Labirent:
     def reset(self) -> tuple[int, int]:
         """Ortamı yeni bölüm için sıfırlar ve başlangıç durumunu döndürür."""
         self.fare_konum = self.baslangic
+        self.ziyaret_edilen: set[tuple[int, int]] = {self.baslangic}
+        self.tekrar_sayisi = 0
         self.adim_sayisi = 0
         self.bitti = False
         return self.fare_konum
+
+    def gidilmemis_eylemler(self, durum: tuple[int, int] | None = None) -> list[int]:
+        """Bu bölümde gezilmemiş, güvenli komşulara götüren eylemleri döndürür."""
+        r, c = self.fare_konum if durum is None else durum
+        eylemler = []
+        for eylem, (dr, dc) in enumerate(EYLEM_YONLERI):
+            nr, nc = r + dr, c + dc
+            if not (0 <= nr < self.satir_sayisi and 0 <= nc < self.sutun_sayisi):
+                continue
+            if self.izgara[nr][nc] not in (DUVAR, KAPAN) and (nr, nc) not in self.ziyaret_edilen:
+                eylemler.append(eylem)
+        return eylemler
 
     def adim(self, eylem: int) -> tuple[tuple[int, int], int, bool]:
         """Verilen eylemi uygular ve (yeni_durum, odul, bitti) döndürür."""
@@ -250,7 +263,11 @@ class Labirent:
                 bitti = True
             else:
                 odul = ODUL_ADIM
+                if self.fare_konum in self.ziyaret_edilen:
+                    odul += ODUL_TEKRAR
+                    self.tekrar_sayisi += 1
                 bitti = self.adim_sayisi >= self.maks_adim
+            self.ziyaret_edilen.add(self.fare_konum)
 
         self.bitti = bitti
         return self.fare_konum, odul, bitti
