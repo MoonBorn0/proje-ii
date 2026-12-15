@@ -5,7 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 import numpy as np
 
-from labirent import Labirent
+from labirent import ODUL_ADIM, Labirent
 
 
 class QAjan:
@@ -36,33 +36,34 @@ class QAjan:
         self.rng = np.random.default_rng(tohum)
 
         # Q-tablosu: (satır, sütun, 4 eylem)
-        self.q_tablosu = np.zeros((satir_sayisi, sutun_sayisi, 4), dtype=np.float64)
+        # Keşifte duvarlar denenmez. Sıfır başlangıç değeri, uzun koridorların
+        # negatif getirisinden yüksek kalır. Sürekli yürümenin getirisini kullan.
+        self.baslangic_q = ODUL_ADIM / (1 - gama) if 0 <= gama < 1 else 0.0
+        self.q_tablosu = np.full((satir_sayisi, sutun_sayisi, 4), self.baslangic_q)
 
     def eylem_sec(
         self, durum: tuple[int, int], kesif: bool = True, labirent: Labirent | None = None
     ) -> int:
-        """Keşifte ve eşit Q değerlerinde yeni hücreleri tercih eder.
+        """Keşifte ve Q eşitliğinde önce yeni hücrelere yönelir.
 
-        Bu merak tabanlı keşif, ziyaret sayısına dayalı keşfin basit bir halidir.
+        Yeni komşu kalmayınca geldiği yoldan ilk gezilmemiş yan yola kadar döner.
         """
-        if kesif and self.rng.random() < self.epsilon:
-            if labirent is not None:
-                yeni = labirent.gidilmemis_eylemler(durum)
-                if yeni:
-                    return int(self.rng.choice(yeni))
-            return int(self.rng.integers(0, 4))
+        kesfediyor = kesif and self.rng.random() < self.epsilon
+        if not kesfediyor:
+            degerler = self.q_tablosu[durum]
+            en_buyuk = np.max(degerler)
+            en_iyiler = np.flatnonzero(np.isclose(degerler, en_buyuk, atol=1e-12, rtol=0.0))
+            if len(en_iyiler) == 1 or labirent is None:
+                return int(self.rng.choice(en_iyiler))
 
-        r, c = durum
-        degerler = self.q_tablosu[r, c]
-        en_buyuk = float(np.max(degerler))
-        # Eşit (veya sayısal olarak çok yakın) en yüksek değerler arasında rastgele seç
-        en_iyiler = np.flatnonzero(np.isclose(degerler, en_buyuk, atol=1e-12, rtol=0.0))
-        if labirent is not None and len(en_iyiler) > 1:
+        if labirent is not None:
             yeni = labirent.gidilmemis_eylemler(durum)
-            adaylar = [e for e in en_iyiler if e in yeni]
-            if adaylar:
-                return int(self.rng.choice(adaylar))
-        return int(self.rng.choice(en_iyiler))
+            if yeni:
+                return int(self.rng.choice(yeni))
+            geri = labirent.geri_donus_eylemi(durum)
+            if geri is not None:
+                return geri
+        return int(self.rng.integers(0, 4))
 
     def ogren(
         self,
@@ -95,7 +96,7 @@ class QAjan:
 
     def sifirla(self) -> None:
         """Q-tablosunu, epsilon değerini ve rastgelelik üretecini sıfırlar."""
-        self.q_tablosu.fill(0.0)
+        self.q_tablosu.fill(self.baslangic_q)
         self.epsilon = self.baslangic_epsilon
         self.rng = np.random.default_rng(self.tohum)
 

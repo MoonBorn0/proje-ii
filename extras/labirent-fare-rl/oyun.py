@@ -6,9 +6,7 @@
 
 from __future__ import annotations
 
-import math
 from pathlib import Path
-import random
 import sys
 
 KLASOR = Path(__file__).resolve().parent
@@ -26,7 +24,6 @@ from labirent import (
     EYLEM_SOL,
     EYLEM_YONLERI,
     EYLEM_YUKARI,
-    KAPAN,
     PEYNIR,
     Labirent,
 )
@@ -62,23 +59,15 @@ GRAFIK_ALAN = pygame.Rect(650, 360, 370, 255)
 KONTROL_ALAN = pygame.Rect(20, 630, 1000, 74)
 
 # Ana menü yerleşimi ve seçenekleri
-MENU_PANEL = pygame.Rect(170, 56, 700, 608)
-MENU_DEKOR_ALAN = pygame.Rect(310, 82, 420, 80)
-MENU_LABIRENTLERI: tuple[str, ...] = (
-    "Kolay (8x8)",
-    "Kapanlı (12x12)",
-    "Rastgele",
-)
+MENU_PANEL = pygame.Rect(170, 80, 700, 560)
+MENU_DEKOR_ALAN = pygame.Rect(310, 112, 420, 84)
 MENU_DUGMELERI: tuple[tuple[str, tuple[int, int, int]], ...] = (
     ("Fare Öğrensin (Q-Learning)", RENK_YESIL),
     ("Kendin Oyna (Yön Tuşları)", RENK_TURUNCU),
     ("Çıkış", RENK_KIRMIZI),
 )
-MENU_LABIRENT_DIKDORTGENLER: tuple[pygame.Rect, ...] = tuple(
-    pygame.Rect(240 + i * 192, 316, 176, 44) for i in range(len(MENU_LABIRENTLERI))
-)
 MENU_DUGME_DIKDORTGENLER: tuple[pygame.Rect, ...] = tuple(
-    pygame.Rect(300, 390 + i * 72, 440, 56) for i in range(len(MENU_DUGMELERI))
+    pygame.Rect(300, 344 + i * 74, 440, 58) for i in range(len(MENU_DUGMELERI))
 )
 
 
@@ -119,7 +108,6 @@ class LabirentOyunu:
         self.font_menu_baslik = yazi_tipi_olustur(40, kalin=True)
         self.font_menu_alt = yazi_tipi_olustur(18, kalin=False)
         self.font_menu_dugme = yazi_tipi_olustur(20, kalin=True)
-        self.font_menu_secim = yazi_tipi_olustur(15, kalin=True)
 
         # Mod ve durum değişkenleri
         self.calisiyor = True
@@ -132,7 +120,6 @@ class LabirentOyunu:
 
         # Ana menü ve elle oyun durumu
         self.menu_secili_dugme = 0
-        self.secili_labirent_indeksi = 0  # 0: Kolay, 1: Kapanlı, 2: Rastgele
         self.elle_bitti = False
         self.elle_sonuc_metni = ""
         self.elle_sonuc_renk = RENK_YESIL
@@ -145,7 +132,6 @@ class LabirentOyunu:
         self.bildirim_renk = RENK_MAVI
 
         # Ortam ve ajan
-        self.rastgele_sayac = random.randint(1, 9999)
         self.labirent: Labirent
         self.ajan: QAjan
         self.en_kisa_yol = -1
@@ -159,7 +145,7 @@ class LabirentOyunu:
         self.bu_bolum_yolu: list[tuple[int, int]] = []
         self.son_bolum_yolu: list[tuple[int, int]] = []
 
-        self._labirenti_yukle(Labirent.hazir(1), hedef_mod="menu")
+        self._labirenti_yukle(Labirent.rastgele(genislik=15, yukseklik=11), hedef_mod="menu")
 
     @property
     def adim_hizi(self) -> int:
@@ -180,28 +166,14 @@ class LabirentOyunu:
         self.bildirim_sure = sure
         self.bildirim_renk = renk
 
-    def _secili_labirenti_olustur(self) -> Labirent:
-        """Menüde seçili labirent türüne göre yeni bir Labirent nesnesi üretir."""
-        if self.secili_labirent_indeksi == 0:
-            return Labirent.hazir(1)
-        if self.secili_labirent_indeksi == 1:
-            return Labirent.hazir(2)
-        self.rastgele_sayac += 1
-        return Labirent.rastgele(
-            genislik=11,
-            yukseklik=11,
-            tohum=self.rastgele_sayac,
-            kapan_sayisi=2,
-        )
-
     def _menuden_baslat(self, secim_indeksi: int) -> None:
-        """Ana menüdeki düğme seçimine göre ilgili modu başlatır veya çıkar."""
+        """Ana menüdeki düğme seçimine göre yeni rastgele labirentle ilgili modu başlatır veya çıkar."""
         if secim_indeksi == 0:
-            yeni_labirent = self._secili_labirenti_olustur()
+            yeni_labirent = Labirent.rastgele(genislik=15, yukseklik=11)
             self._labirenti_yukle(yeni_labirent, hedef_mod="egitim")
             self.bildirim_goster(f"Eğitim başladı: {self.labirent.ad}", sure=1.5, renk=RENK_YESIL)
         elif secim_indeksi == 1:
-            yeni_labirent = self._secili_labirenti_olustur()
+            yeni_labirent = Labirent.rastgele(genislik=15, yukseklik=11)
             self._labirenti_yukle(yeni_labirent, hedef_mod="elle")
             self.bildirim_goster(
                 "Kendin Oyna: Ok tuşları veya WASD",
@@ -298,8 +270,6 @@ class LabirentOyunu:
                     sure=2.2,
                     renk=RENK_YESIL,
                 )
-            elif yeni_durum in self.labirent.kapanlar:
-                self.bildirim_goster("Fare kapana yakalandı!", sure=1.8, renk=RENK_KIRMIZI)
             else:
                 self.bildirim_goster(
                     "Adım sınırına ulaşıldı (öğrenme yetersiz).",
@@ -333,10 +303,6 @@ class LabirentOyunu:
                 self.elle_sonuc_metni = mesaj
                 self.elle_sonuc_renk = RENK_YESIL
                 self.bildirim_goster(mesaj, sure=3.0, renk=RENK_YESIL)
-            elif yeni_durum in self.labirent.kapanlar:
-                self.elle_sonuc_metni = "Kapana yakalandın!"
-                self.elle_sonuc_renk = RENK_KIRMIZI
-                self.bildirim_goster("Kapana yakalandın!", sure=2.5, renk=RENK_KIRMIZI)
             else:
                 self.elle_sonuc_metni = "Adım sınırı doldu!"
                 self.elle_sonuc_renk = RENK_TURUNCU
@@ -367,10 +333,6 @@ class LabirentOyunu:
             return
 
         if olay.type == pygame.MOUSEBUTTONDOWN and olay.button == 1:
-            for i, dikdortgen in enumerate(MENU_LABIRENT_DIKDORTGENLER):
-                if dikdortgen.collidepoint(olay.pos):
-                    self.secili_labirent_indeksi = i
-                    return
             for i, dikdortgen in enumerate(MENU_DUGME_DIKDORTGENLER):
                 if dikdortgen.collidepoint(olay.pos):
                     self.menu_secili_dugme = i
@@ -388,10 +350,6 @@ class LabirentOyunu:
             self.menu_secili_dugme = (self.menu_secili_dugme - 1) % len(MENU_DUGMELERI)
         elif tus in (pygame.K_DOWN, pygame.K_s):
             self.menu_secili_dugme = (self.menu_secili_dugme + 1) % len(MENU_DUGMELERI)
-        elif tus in (pygame.K_LEFT, pygame.K_a):
-            self.secili_labirent_indeksi = (self.secili_labirent_indeksi - 1) % len(MENU_LABIRENTLERI)
-        elif tus in (pygame.K_RIGHT, pygame.K_d):
-            self.secili_labirent_indeksi = (self.secili_labirent_indeksi + 1) % len(MENU_LABIRENTLERI)
         elif tus in (pygame.K_RETURN, pygame.K_KP_ENTER, pygame.K_SPACE):
             self._menuden_baslat(self.menu_secili_dugme)
 
@@ -509,29 +467,9 @@ class LabirentOyunu:
                 self.bildirim_goster(metin, sure=1.0)
                 continue
 
-            # 1 / 2: hazır labirentler
-            if tus in (pygame.K_1, pygame.K_KP1):
-                self.secili_labirent_indeksi = 0
-                self._labirenti_yukle(Labirent.hazir(1))
-                self.bildirim_goster("Hazır Labirent 1 yüklendi.", sure=1.3)
-                continue
-
-            if tus in (pygame.K_2, pygame.K_KP2):
-                self.secili_labirent_indeksi = 1
-                self._labirenti_yukle(Labirent.hazir(2))
-                self.bildirim_goster("Hazır Labirent 2 yüklendi.", sure=1.3)
-                continue
-
             # N: yeni rastgele labirent
             if tus == pygame.K_n:
-                self.secili_labirent_indeksi = 2
-                self.rastgele_sayac += 1
-                yeni = Labirent.rastgele(
-                    genislik=11,
-                    yukseklik=11,
-                    tohum=self.rastgele_sayac,
-                    kapan_sayisi=2,
-                )
+                yeni = Labirent.rastgele(genislik=15, yukseklik=11)
                 self._labirenti_yukle(yeni)
                 self.bildirim_goster("Yeni rastgele labirent üretildi.", sure=1.3)
                 continue
@@ -606,7 +544,7 @@ class LabirentOyunu:
         return hucre_boy, bas_x, bas_y
 
     def _labirenti_ciz(self) -> None:
-        """Labirent, ısı haritası, fare izi, peynir, kapanlar ve fareyi çizer."""
+        """Labirent, ısı haritası, fare izi, peynir ve fareyi çizer."""
         pygame.draw.rect(self.ekran, RENK_PANEL, LABIRENT_ALAN, border_radius=10)
         pygame.draw.rect(self.ekran, RENK_PANEL_KENAR, LABIRENT_ALAN, width=1, border_radius=10)
 
@@ -656,11 +594,19 @@ class LabirentOyunu:
                 # Isı haritası açıksa en iyi eylem okunu çiz
                 if (
                     self.isi_haritasi_acik
-                    and hucre not in (PEYNIR, KAPAN)
+                    and hucre != PEYNIR
                     and np.any(np.abs(q_degerleri) > 1e-9)
                 ):
                     en_iyi_eylem = int(np.argmax(q_degerleri))
                     self._ok_ciz(x + hucre_boy // 2, y + hucre_boy // 2, hucre_boy, en_iyi_eylem)
+
+        # Eğitimde bu bölümün keşfi: şu anki yol sarımsı, girip geri dönülen çıkmazlar kırmızımsı
+        if self.mod == "egitim" and not self.isi_haritasi_acik:
+            yol = set(self.labirent.yol_yigini)
+            for r, c in self.labirent.ziyaret_edilen:
+                ton = (150, 130, 60) if (r, c) in yol else (150, 70, 70)
+                hucre = pygame.Rect(bas_x + c * hucre_boy, bas_y + r * hucre_boy, hucre_boy, hucre_boy)
+                pygame.draw.rect(self.ekran, renk_karistir(RENK_ZEMIN, ton, 0.45), hucre.inflate(-2, -2))
 
         # 2. Son bölümün fare izini soluk renkle çiz
         self._yol_izi_ciz(self.son_bolum_yolu, hucre_boy, bas_x, bas_y, (90, 160, 215), kalinlik=3)
@@ -670,16 +616,13 @@ class LabirentOyunu:
             iz_rengi = RENK_ALTIN if self.mod == "gosterim" else RENK_TURUNCU
             self._yol_izi_ciz(self.bu_bolum_yolu, hucre_boy, bas_x, bas_y, iz_rengi, kalinlik=4)
 
-        # 3. Peynir ve kapanları çiz
+        # 3. Peyniri çiz
         for r in range(self.labirent.satir_sayisi):
             for c in range(self.labirent.sutun_sayisi):
-                hucre = self.labirent.izgara[r][c]
-                merkez_x = bas_x + c * hucre_boy + hucre_boy // 2
-                merkez_y = bas_y + r * hucre_boy + hucre_boy // 2
-                if hucre == PEYNIR:
+                if self.labirent.izgara[r][c] == PEYNIR:
+                    merkez_x = bas_x + c * hucre_boy + hucre_boy // 2
+                    merkez_y = bas_y + r * hucre_boy + hucre_boy // 2
                     self._peynir_ciz(merkez_x, merkez_y, hucre_boy)
-                elif hucre == KAPAN:
-                    self._kapan_ciz(merkez_x, merkez_y, hucre_boy)
 
         # 4. Fareyi çiz
         fr, fc = self.labirent.fare_konum
@@ -749,21 +692,6 @@ class LabirentOyunu:
         pygame.draw.circle(self.ekran, (205, 138, 22), (cx - r // 4, cy + r // 4), delik_r)
         pygame.draw.circle(self.ekran, (205, 138, 22), (cx + r // 3, cy + r // 3), max(1, delik_r - 1))
         pygame.draw.circle(self.ekran, (205, 138, 22), (cx - r // 6, cy - r // 5), max(1, delik_r - 1))
-
-    def _kapan_ciz(self, cx: int, cy: int, hucre_boy: int) -> None:
-        """Ahşap tabanlı, metal yaylı fare kapanı çizimi."""
-        w = max(14, int(hucre_boy * 0.66))
-        h = max(12, int(hucre_boy * 0.50))
-        taban = pygame.Rect(cx - w // 2, cy - h // 2, w, h)
-        pygame.draw.rect(self.ekran, (139, 86, 48), taban, border_radius=4)
-        pygame.draw.rect(self.ekran, (92, 54, 28), taban, width=2, border_radius=4)
-
-        # Metal yay çemberi ve çarpı uyarısı
-        yay_dikdortgen = pygame.Rect(cx - w // 3, cy - h // 2 - 2, (2 * w) // 3, h)
-        pygame.draw.arc(self.ekran, (203, 213, 225), yay_dikdortgen, 0.2, math.pi - 0.2, 2)
-        c_boy = max(4, min(w, h) // 4)
-        pygame.draw.line(self.ekran, RENK_KIRMIZI, (cx - c_boy, cy - c_boy), (cx + c_boy, cy + c_boy), 2)
-        pygame.draw.line(self.ekran, RENK_KIRMIZI, (cx + c_boy, cy - c_boy), (cx - c_boy, cy + c_boy), 2)
 
     def _fare_ciz(self, cx: int, cy: int, hucre_boy: int) -> None:
         """Yuvarlak kulaklı, pembe burunlu, bıyıklı sevimli fare çizimi."""
@@ -887,7 +815,7 @@ class LabirentOyunu:
 
         # Başlık ve alt başlık
         baslik = self.font_menu_baslik.render("LABİRENT VE FARE", True, RENK_METIN)
-        baslik_y = 176
+        baslik_y = 216
         self.ekran.blit(baslik, (MENU_PANEL.centerx - baslik.get_width() // 2, baslik_y))
 
         alt_baslik = self.font_menu_alt.render(
@@ -901,47 +829,12 @@ class LabirentOyunu:
         pygame.draw.line(
             self.ekran,
             RENK_PANEL_KENAR,
-            (MENU_PANEL.x + 60, 274),
-            (MENU_PANEL.right - 60, 274),
+            (MENU_PANEL.x + 60, 318),
+            (MENU_PANEL.right - 60, 318),
             1,
         )
 
-        # Labirent seçimi bölümü
-        secim_baslik = self.font_alt_baslik.render("Labirent Seçimi", True, RENK_METIN_SOLUK)
-        self.ekran.blit(secim_baslik, (MENU_PANEL.centerx - secim_baslik.get_width() // 2, 288))
-
         fare_pos = pygame.mouse.get_pos()
-
-        for i, (etiket, dikdortgen) in enumerate(zip(MENU_LABIRENTLERI, MENU_LABIRENT_DIKDORTGENLER)):
-            secili = i == self.secili_labirent_indeksi
-            uzerinde = dikdortgen.collidepoint(fare_pos)
-
-            if secili:
-                dolgu = renk_karistir(RENK_PANEL, RENK_MAVI, 0.36 if uzerinde else 0.26)
-                kenar = RENK_MAVI
-                kenar_kalinlik = 2
-                yazi_renk = RENK_METIN
-            elif uzerinde:
-                dolgu = renk_karistir(RENK_ZEMIN, RENK_MAVI, 0.18)
-                kenar = RENK_MAVI
-                kenar_kalinlik = 1
-                yazi_renk = RENK_METIN
-            else:
-                dolgu = RENK_ZEMIN
-                kenar = RENK_PANEL_KENAR
-                kenar_kalinlik = 1
-                yazi_renk = RENK_METIN_SOLUK
-
-            pygame.draw.rect(self.ekran, dolgu, dikdortgen, border_radius=8)
-            pygame.draw.rect(self.ekran, kenar, dikdortgen, width=kenar_kalinlik, border_radius=8)
-
-            if secili:
-                pygame.draw.circle(self.ekran, RENK_MAVI, (dikdortgen.x + 14, dikdortgen.centery), 4)
-
-            yazi = self.font_menu_secim.render(etiket, True, yazi_renk)
-            yazi_x = dikdortgen.centerx - yazi.get_width() // 2 + (5 if secili else 0)
-            yazi_y = dikdortgen.centery - yazi.get_height() // 2
-            self.ekran.blit(yazi, (yazi_x, yazi_y))
 
         # Ana menü büyük düğmeleri
         for i, ((etiket, vurgu), dikdortgen) in enumerate(zip(MENU_DUGMELERI, MENU_DUGME_DIKDORTGENLER)):
@@ -992,11 +885,11 @@ class LabirentOyunu:
 
         # Alt klavye ipucu satırı
         ipucu = self.font_kucuk.render(
-            "Yukarı/Aşağı: Düğme Seç   |   Sol/Sağ: Labirent Seç   |   Enter: Başlat   |   Esc: Çıkış",
+            "Yukarı/Aşağı: Düğme Seç   |   Enter: Başlat   |   Esc: Çıkış",
             True,
             RENK_METIN_SOLUK,
         )
-        self.ekran.blit(ipucu, (MENU_PANEL.centerx - ipucu.get_width() // 2, 622))
+        self.ekran.blit(ipucu, (MENU_PANEL.centerx - ipucu.get_width() // 2, 592))
 
     def _bilgi_paneli_ciz(self) -> None:
         """Sağ üstteki istatistik ve durum bilgi panelini çizer."""
@@ -1176,8 +1069,7 @@ class LabirentOyunu:
                 "M: Eğitim Modu   |   G: Öğrenilmiş Yol"
             )
             satir_2 = (
-                "1/2: Hazır Labirent   |   N: Rastgele Labirent   |   "
-                "H: Isı Haritası   |   Esc: Ana Menü"
+                "N: Yeni Labirent   |   H: Isı Haritası   |   Esc: Ana Menü"
             )
         else:
             satir_1 = (
@@ -1185,7 +1077,7 @@ class LabirentOyunu:
                 "G: Öğrenilmiş Yol   |   M: Elle Oyna (Ok Tuşları)"
             )
             satir_2 = (
-                "H: Isı Haritası   |   1/2: Hazır Labirent   |   N: Rastgele Labirent   |   "
+                "H: Isı Haritası   |   N: Yeni Labirent   |   "
                 "S/L: Kaydet/Yükle   |   R: Sıfırla   |   Esc: Ana Menü"
             )
         y1 = self.font_normal.render(satir_1, True, RENK_METIN)

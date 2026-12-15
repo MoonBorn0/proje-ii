@@ -1,8 +1,6 @@
 """Labirent ve Fare ortamı (pygame bağımsız).
 
-Bu modül ızgara tabanlı labirent ortamını, hazır labirentleri,
-özyinelemesiz yığın tabanlı DFS rastgele labirent üreticisini ve
-BFS en kısa yol hesabını içerir.
+Rastgele labirent üretimi için DFS, en kısa yol hesabı için BFS kullanılır.
 """
 
 from __future__ import annotations
@@ -15,7 +13,6 @@ DUVAR = "#"
 BOS = "."
 FARE = "F"
 PEYNIR = "P"
-KAPAN = "K"
 
 # Eylem sabitleri: 0=yukarı, 1=sağ, 2=aşağı, 3=sol
 EYLEM_YUKARI = 0
@@ -36,39 +33,7 @@ EYLEM_ADLARI: tuple[str, ...] = ("Yukarı", "Sağ", "Aşağı", "Sol")
 ODUL_ADIM = -1      # Her geçerli adımda küçük ceza (kısa yolu teşvik eder)
 ODUL_TEKRAR = -3    # Aynı bölümde gezilen bir hücreye dönüşte ek ceza
 ODUL_DUVAR = -5     # Duvara veya sınır dışına çarpma cezası (fare yerinde kalır)
-ODUL_KAPAN = -100   # Kapana yakalanma cezası (bölüm biter)
 ODUL_PEYNIR = 100   # Peynire ulaşma ödülü (bölüm biter)
-
-# Hazır labirent 1: 8x8, kolay, iki alternatif yol (en kısa yol 10 adım)
-LABIRENT_1_METIN = """\
-########
-#F..#..#
-#.#.#..#
-#.#....#
-#..##.##
-##.#...#
-#....#P#
-########"""
-
-# Hazır labirent 2: 12x12, daha zor, kapanlı (en kısa yol 18 adım)
-LABIRENT_2_METIN = """\
-############
-#F..#......#
-#.#.#.##K#.#
-#.#...#..#.#
-#.###.#.##.#
-#...#....#.#
-###.#.##.#.#
-#K..#K.#...#
-#.#.##.###.#
-#.#....#K..#
-#...##....P#
-############"""
-
-HAZIR_LABIRENTLER: dict[int, tuple[str, str]] = {
-    1: ("1 - Kolay Labirent (8x8)", LABIRENT_1_METIN),
-    2: ("2 - Kapanlı Labirent (12x12)", LABIRENT_2_METIN),
-}
 
 
 class Labirent:
@@ -90,9 +55,8 @@ class Labirent:
 
         baslangic: tuple[int, int] | None = None
         peynir: tuple[int, int] | None = None
-        kapanlar: set[tuple[int, int]] = set()
 
-        gecerli_karakterler = {DUVAR, BOS, FARE, PEYNIR, KAPAN}
+        gecerli_karakterler = {DUVAR, BOS, FARE, PEYNIR}
         for r, satir in enumerate(self.izgara):
             for c, hucre in enumerate(satir):
                 if hucre not in gecerli_karakterler:
@@ -101,8 +65,6 @@ class Labirent:
                     baslangic = (r, c)
                 elif hucre == PEYNIR:
                     peynir = (r, c)
-                elif hucre == KAPAN:
-                    kapanlar.add((r, c))
 
         if baslangic is None:
             raise ValueError("Labirentte başlangıç noktası 'F' bulunamadı.")
@@ -111,7 +73,6 @@ class Labirent:
 
         self.baslangic: tuple[int, int] = baslangic
         self.peynir: tuple[int, int] = peynir
-        self.kapanlar: set[tuple[int, int]] = kapanlar
 
         # Bölüm başına adım sınırı: toplam hücre sayısının 4 katı
         self.maks_adim: int = 4 * self.satir_sayisi * self.sutun_sayisi
@@ -119,21 +80,11 @@ class Labirent:
         self.reset()
 
     @classmethod
-    def hazir(cls, numara: int) -> "Labirent":
-        """Hazır tanımlı labirentlerden birini döndürür (1 veya 2)."""
-        if numara not in HAZIR_LABIRENTLER:
-            gecerli = ", ".join(str(k) for k in sorted(HAZIR_LABIRENTLER))
-            raise ValueError(f"Geçersiz hazır labirent numarası: {numara}. Geçerliler: {gecerli}")
-        ad, metin = HAZIR_LABIRENTLER[numara]
-        return cls(metin, ad=ad)
-
-    @classmethod
     def rastgele(
         cls,
-        genislik: int = 11,
+        genislik: int = 15,
         yukseklik: int = 11,
         tohum: int | None = None,
-        kapan_sayisi: int = 0,
         ad: str | None = None,
     ) -> "Labirent":
         """Özyinelemesiz yığın tabanlı DFS (recursive backtracker) ile labirent üretir.
@@ -143,6 +94,9 @@ class Labirent:
         """
         if genislik < 5 or yukseklik < 5:
             raise ValueError("Rastgele labirent için genişlik ve yükseklik en az 5 olmalıdır.")
+
+        if genislik % 2 == 0 or yukseklik % 2 == 0:
+            raise ValueError("Genişlik ve yükseklik tek sayı olmalıdır.")
 
         rng = random.Random(tohum)
         izgara = [[DUVAR for _ in range(genislik)] for _ in range(yukseklik)]
@@ -195,23 +149,6 @@ class Labirent:
         izgara[baslangic[0]][baslangic[1]] = FARE
         izgara[en_uzak[0]][en_uzak[1]] = PEYNIR
 
-        # İstenirse yalnızca çıkmaz uçlara (F->P yolunu kesmeden) kapan yerleştir
-        if kapan_sayisi > 0:
-            cikmazlar: list[tuple[int, int]] = []
-            for r in range(1, yukseklik - 1):
-                for c in range(1, genislik - 1):
-                    if izgara[r][c] != BOS:
-                        continue
-                    duvar_komsusu = sum(
-                        1 for dr, dc in EYLEM_YONLERI if izgara[r + dr][c + dc] == DUVAR
-                    )
-                    if duvar_komsusu == 3:
-                        cikmazlar.append((r, c))
-
-            rng.shuffle(cikmazlar)
-            for kr, kc in cikmazlar[:kapan_sayisi]:
-                izgara[kr][kc] = KAPAN
-
         metin = "\n".join("".join(satir) for satir in izgara)
         etiket = ad or f"Rastgele Labirent ({genislik}x{yukseklik})"
         return cls(metin, ad=etiket)
@@ -220,6 +157,7 @@ class Labirent:
         """Ortamı yeni bölüm için sıfırlar ve başlangıç durumunu döndürür."""
         self.fare_konum = self.baslangic
         self.ziyaret_edilen: set[tuple[int, int]] = {self.baslangic}
+        self.yol_yigini: list[tuple[int, int]] = [self.baslangic]
         self.tekrar_sayisi = 0
         self.adim_sayisi = 0
         self.bitti = False
@@ -233,9 +171,21 @@ class Labirent:
             nr, nc = r + dr, c + dc
             if not (0 <= nr < self.satir_sayisi and 0 <= nc < self.sutun_sayisi):
                 continue
-            if self.izgara[nr][nc] not in (DUVAR, KAPAN) and (nr, nc) not in self.ziyaret_edilen:
+            if self.izgara[nr][nc] != DUVAR and (nr, nc) not in self.ziyaret_edilen:
                 eylemler.append(eylem)
         return eylemler
+
+    def geri_donus_eylemi(self, durum: tuple[int, int] | None = None) -> int | None:
+        """Keşif yolunun ucundan bir önceki hücreye dönen eylemi verir."""
+        konum = self.fare_konum if durum is None else durum
+        if len(self.yol_yigini) < 2 or konum != self.yol_yigini[-1]:
+            return None
+
+        r, c = konum
+        for eylem, (dr, dc) in enumerate(EYLEM_YONLERI):
+            if (r + dr, c + dc) == self.yol_yigini[-2]:
+                return eylem
+        return None
 
     def adim(self, eylem: int) -> tuple[tuple[int, int], int, bool]:
         """Verilen eylemi uygular ve (yeni_durum, odul, bitti) döndürür."""
@@ -254,26 +204,28 @@ class Labirent:
             bitti = self.adim_sayisi >= self.maks_adim
         else:
             self.fare_konum = (nr, nc)
-            hucre = self.izgara[nr][nc]
-            if hucre == PEYNIR:
+            tekrar = self.fare_konum in self.ziyaret_edilen
+            if not tekrar:
+                self.yol_yigini.append(self.fare_konum)
+                self.ziyaret_edilen.add(self.fare_konum)
+            elif len(self.yol_yigini) >= 2 and self.fare_konum == self.yol_yigini[-2]:
+                self.yol_yigini.pop()
+
+            if self.izgara[nr][nc] == PEYNIR:
                 odul = ODUL_PEYNIR
-                bitti = True
-            elif hucre == KAPAN:
-                odul = ODUL_KAPAN
                 bitti = True
             else:
                 odul = ODUL_ADIM
-                if self.fare_konum in self.ziyaret_edilen:
+                if tekrar:
                     odul += ODUL_TEKRAR
                     self.tekrar_sayisi += 1
                 bitti = self.adim_sayisi >= self.maks_adim
-            self.ziyaret_edilen.add(self.fare_konum)
 
         self.bitti = bitti
         return self.fare_konum, odul, bitti
 
     def en_kisa_yol_uzunlugu(self) -> int:
-        """BFS ile F -> P arasındaki kapanlardan kaçınan en kısa adım sayısını döndürür.
+        """BFS ile F -> P arasındaki en kısa adım sayısını döndürür.
 
         Yol bulunamazsa -1 döndürür.
         """
@@ -292,7 +244,7 @@ class Labirent:
                 if (nr, nc) in ziyaret:
                     continue
                 hucre = self.izgara[nr][nc]
-                if hucre in (DUVAR, KAPAN):
+                if hucre == DUVAR:
                     continue
                 ziyaret.add((nr, nc))
                 kuyruk.append(((nr, nc), mesafe + 1))

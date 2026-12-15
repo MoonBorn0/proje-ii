@@ -1,8 +1,8 @@
 # Labirent ve Fare — Pekiştirmeli Öğrenme (Q-Learning) ile 2D Oyun
 
-Bu proje, bir farenin 2 boyutlu ızgara tabanlı bir labirentte kapanlardan kaçınarak peynire en kısa yoldan ulaşmayı **pekiştirmeli öğrenme (Reinforcement Learning — Q-Learning)** algoritmasıyla deneyerek öğrenmesini görselleştiren bir Python yazılımıdır.
+Bu proje, bir farenin 2 boyutlu ızgara tabanlı her seferinde rastgele oluşturulan bir labirentte peynire en kısa yoldan ulaşmayı **pekiştirmeli öğrenme (Reinforcement Learning — Q-Learning)** algoritmasıyla deneyerek öğrenmesini görselleştiren bir Python yazılımıdır.
 
-Bölümler (episode) ilerledikçe fare rastgele dolaşmayı azaltır, duvar ve kapan cezalarından kaçınmayı öğrenir ve BFS ile hesaplanan en kısa yola (optimum çözüme) yaklaşır. Bu gelişim hem labirent üzerindeki izde hem de canlı öğrenme eğrisinde doğrudan gözlemlenebilir.
+Bölümler (episode) ilerledikçe fare rastgele dolaşmayı azaltır, çıkmaz sokaklara girmemeyi öğrenir ve BFS ile hesaplanan en kısa yola (optimum çözüme) yaklaşır. Bu gelişim hem labirent üzerindeki izde hem de canlı öğrenme eğrisinde doğrudan gözlemlenebilir.
 
 ---
 
@@ -10,7 +10,7 @@ Bölümler (episode) ilerledikçe fare rastgele dolaşmayı azaltır, duvar ve k
 
 `oyun.py` çalıştırıldığında dört ana bölgeden oluşan bir pencere açılır:
 
-- **Labirent Alanı (Sol):** Duvarlar, boş koridorlar, peynir, fare kapanları ve fare geometrik `pygame` çizimleriyle gösterilir. Son tamamlanan bölümde gidilen yol soluk mavi izle çizilir. `H` tuşuna basıldığında her hücrenin en yüksek Q-değerine göre ısı haritası (pozitif değerler yeşil, negatif değerler kırmızı tonlu) ve en iyi eylem yönünü gösteren oklar görünür. Fare peynire ulaştığında kısa süreli **"Peynir bulundu!"** bildirimi çıkar.
+- **Labirent Alanı (Sol):** Duvarlar, boş koridorlar, peynir ve fare geometrik `pygame` çizimleriyle gösterilir. Eğitimde o bölümde gezilen hücreler boyanır: farenin şu anki yolu sarımsı, girip geri döndüğü çıkmazlar kırmızımsı. Son tamamlanan bölümde gidilen yol soluk mavi izle çizilir. `H` tuşuna basıldığında her hücrenin en yüksek Q-değerine göre ısı haritası (pozitif değerler yeşil, negatif değerler kırmızı tonlu) ve en iyi eylem yönünü gösteren oklar görünür. Fare peynire ulaştığında kısa süreli **"Peynir bulundu!"** bildirimi çıkar.
 - **Bilgi Paneli (Sağ Üst):** Aktif çalışma modu (Eğitim / Duraklatıldı / Öğrenilmiş Yol / Elle Oyun), labirent adı, bölüm numarası, bu bölümdeki adım sayısı, son bölüm adımı, BFS ile hesaplanan en kısa yol, güncel keşif oranı ($\varepsilon$), toplam ödül, animasyon hızı ve ısı haritası durumu yer alır.
 - **Öğrenme Eğrisi (Sağ Alt):** Her bölümdeki adım sayısı (mavi çizgi), hareketli ortalama (turuncu çizgi) ve en kısa yol referansı (kesikli yeşil çizgi) `pygame` ile gerçek zamanlı çizilir.
 - **Kontrol Çubuğu (Alt):** Tüm klavye kısayollarının özetini gösterir.
@@ -19,13 +19,13 @@ Bölümler (episode) ilerledikçe fare rastgele dolaşmayı azaltır, duvar ve k
 
 ## Açılış menüsü
 
-Oyun açılınca ana menü gelir. Önce labirenti seçersin: Kolay (8x8), Kapanlı (12x12) ya da Rastgele. Sonra modu seçersin:
+Oyun açılınca ana menü gelir. Her başlatmada yeni bir rastgele labirent (15x11) oluşur. Modlar:
 
 - **Fare Öğrensin (Q-Learning):** Fare peyniri deneme-yanılma ile bulmayı öğrenir.
 - **Kendin Oyna (Yön Tuşları):** Fareyi ok tuşlarıyla ya da W/A/S/D ile sen yönetirsin. Peyniri bulunca adım sayın, en kısa yolla karşılaştırılır. O oturumdaki en iyi skorun bilgi panelinde görünür. `R` veya `Enter` ile baştan başlarsın.
 - **Çıkış.**
 
-Menüde fareyle tıklayabilir ya da klavyeyle seçebilirsin: Yukarı/Aşağı düğme seçer, Sol/Sağ labirent seçer, Enter başlatır. Oyun içinde `Esc` seni ana menüye döndürür.
+Menüde fareyle tıklayabilir ya da klavyeyle seçebilirsin: Yukarı/Aşağı düğme seçer, Enter başlatır. Oyun içinde `Esc` seni ana menüye döndürür.
 
 ## Kontroller
 
@@ -37,7 +37,6 @@ Menüde fareyle tıklayabilir ya da klavyeyle seçebilirsin: Yukarı/Aşağı d�
 | `G` | Öğrenilmiş yolu keşifsiz (açgözlü) politika ile adım adım gösterir |
 | `M` | Elle oyun moduna geçer (ok tuşları / W-A-S-D ile fareyi yönet); tekrar `M` ile eğitime döner |
 | `H` | Q-değerleri ısı haritasını ve en iyi eylem oklarını açar / kapatır |
-| `1` / `2` | Hazır labirentlere geçer (`1`: 8×8 kolay, `2`: 12×12 kapanlı) ve Q-tablosunu sıfırlar |
 | `N` | Yığın tabanlı DFS ile yeni rastgele labirent üretir ve Q-tablosunu sıfırlar |
 | `S` / `L` | Q-tablosunu `q_tablosu.npy` dosyasına kaydeder / yükler (elle oyunda `S` aşağı demektir) |
 | `R` | Ajanı, Q-tablosunu ve istatistikleri sıfırlar |
@@ -61,18 +60,13 @@ python oyun.py
 
 ### Komut Satırından Eğitim
 
-Hazır labirent 1 üzerinde 1000 bölüm eğitim, `q_tablosu.npy` ve `ogrenme_egrisi.png` üretimi:
+Rastgele bir labirentte 1000 bölüm eğitim, `q_tablosu.npy` ve `ogrenme_egrisi.png` üretimi:
 
 ```bash
-python egit.py --labirent 1 --bolum 1000 --tohum 42
+python egit.py --bolum 1000 --tohum 42
 ```
 
-Kapanlı hazır labirent 2 veya rastgele labirent için:
-
-```bash
-python egit.py --labirent 2 --bolum 1500 --tohum 42
-python egit.py --labirent rastgele --bolum 1000 --tohum 42
-```
+`--tohum` verilmezse her çalıştırmada yeni bir labirent oluşur; kullanılan tohum çıktıya yazılır, böylece aynı labirent tekrar üretilebilir. Boyut `--genislik` (varsayılan 15) ve `--yukseklik` (varsayılan 11) ile değiştirilebilir.
 
 Komut satırı eğitimi her 100 bölümde ortalama adım sayısını, ortalama ödülü ve güncel $\varepsilon$ değerini yazdırır; sonunda öğrenilen açgözlü yolun uzunluğunu BFS en kısa yoluyla karşılaştırır.
 
@@ -83,7 +77,7 @@ Komut satırı eğitimi her 100 bölümde ortalama adım sayısını, ortalama �
 ### Temel Bileşenler
 
 - **Ajan (`QAjan`):** Labirent içinde karar veren ve deneyimlerinden öğrenen fare.
-- **Ortam (`Labirent`):** Duvarlar (`#`), boş hücreler (`.`), başlangıç (`F`), peynir (`P`) ve kapanlardan (`K`) oluşan 2B ızgara.
+- **Ortam (`Labirent`):** Duvarlar (`#`), boş hücreler (`.`), başlangıç (`F`), peynir (`P`) oluşan 2B ızgara. Labirent özyinelemesiz DFS (recursive backtracker) ile üretilir; peynir başlangıca en uzak hücreye konur.
 - **Durum ($s$):** Farenin ızgaradaki konumu olan `(satır, sütun)` ikilisi.
 - **Eylem ($a$):** Farenin seçebileceği 4 yön: `0 = Yukarı`, `1 = Sağ`, `2 = Aşağı`, `3 = Sol`.
 - **Adım Sınırı:** Bir bölümde farenin sonsuz döngüde kalmaması için adım sayısı `4 × toplam hücre sayısı` ile sınırlıdır.
@@ -95,7 +89,6 @@ Komut satırı eğitimi her 100 bölümde ortalama adım sayısını, ortalama �
 | Normal boş hücreye adım | `-1` | Hayır | Gereksiz dolaşmayı azaltıp en kısa yolu teşvik eder |
 | Aynı bölümde daha önce bulunulan hücreye geri dönme | `-1 + (-3) = -4` | Hayır | Git-gel yapmayı caydırır |
 | Duvara veya sınır dışına çarpma | `-5` | Hayır (yerinde kalır) | Duvarlara çarpmayı hızla caydırır |
-| Kapana girme (`K`) | `-100` | Evet | Tehlikeli hücrelerden kesin olarak kaçınmayı öğretir |
 | Peynire ulaşma (`P`) | `+100` | Evet | Hedefe ulaşmayı güçlü biçimde ödüllendirir |
 
 ### Merak: yanlış yolu anlayınca başka yol denemek
@@ -103,11 +96,12 @@ Komut satırı eğitimi her 100 bölümde ortalama adım sayısını, ortalama �
 Eğitimin başında ε büyük olduğu için fare çoğunlukla rastgele hareket eder. Bu yüzden önceki sürümde aynı iki hücre arasında çok git-gel yapıyordu. Bunu iki ekle azalttık; Q-learning formülü değişmedi:
 
 1. **Geri dönme cezası:** Ortam, her bölümde gezilen hücreleri tutar. Fare aynı bölümde daha önce bulunduğu bir hücreye dönerse ek `-3` ceza alır (`ODUL_TEKRAR`).
-2. **Merak (ziyaret sayısına dayalı keşfin basit hali):** Rastgele keşif adımında fare yalnızca o bölümde henüz gitmediği komşu hücreler arasından seçim yapar; kapanlar bu listeye girmez. Hepsi gezildiyse (çıkmaz sokak) eskisi gibi dört yönden rastgele seçer. Q değerleri eşitken de gidilmemiş hücreye yönelir. Böylece çıkmaz bir yola girip geri döndüğünde, aynı yere tekrar girmek yerine başka bir yolu dener.
+2. **Merak (ziyaret sayısına dayalı keşfin basit hali):** Rastgele keşif adımında fare yalnızca o bölümde henüz gitmediği komşu hücreler arasından seçim yapar. Q değerleri eşitken de gidilmemiş hücreye yönelir.
+3. **Çıkmazdan geri dönme (geri izleme):** Ortam, farenin bölüm içindeki keşif yolunu bir yığında tutar. Fare çıkmaz sokağa girip gidecek yeni hücre kalmayınca geldiği yoldan geri döner. İlk gezilmemiş yan yola gelince oraya sapar. Bu, labirent çözmede kullanılan derinlik öncelikli aramanın (DFS) aynısıdır. Böylece fare ilk bölümde bile peyniri mutlaka bulur; her koridoru en fazla iki kez geçer. Geri dönüşler `ODUL_TEKRAR` cezası aldığı için Q-tablosu çıkmaz kolların değerini düşürür ve fare zamanla o kollara hiç girmez.
 
 ### Q-Tablosu ve Güncelleme Formülü
 
-Ajan, her `(satır, sütun, eylem)` üçlüsü için beklenen uzun vadeli ödülü tutan `(satır_sayısı, sütun_sayısı, 4)` boyutlu bir NumPy dizisi (`q_tablosu`) kullanır. Başlangıçta tüm değerler `0.0` olarak atanır.
+Ajan, her `(satır, sütun, eylem)` üçlüsü için beklenen uzun vadeli ödülü tutan `(satır_sayısı, sütun_sayısı, 4)` boyutlu bir NumPy dizisi (`q_tablosu`) kullanır. Başlangıçta tüm değerler `-1 / (1 - γ) = -20` olarak atanır (sürekli yürümenin beklenen getirisi); böylece denenmemiş eylemler, öğrenilmiş iyi yollardan daha çekici görünmez.
 
 Her adımda gözlemlenen $(s, a, r, s')$ geçişiyle Q-değeri aşağıdaki Bellman güncelleme kuralıyla yenilenir:
 
@@ -134,31 +128,27 @@ Bölüm sona erdiyse ($s'$ bitiş durumuysa) gelecek terimi eklenmez ve hedef de
 
 ## Eğitim sonuçları
 
-Her labirent `egit.py` ile 1000 bölüm eğitildi; tohum 42, varsayılan parametreler (α=0.2, γ=0.95, ε 1.0'dan 0.995 ile 0.05'e). Komut: `python egit.py --labirent <1|2|rastgele> --bolum 1000 --tohum 42`.
+Üç farklı rastgele labirentte (15x11) 1000'er bölüm eğitildi; varsayılan parametreler (α=0.2, γ=0.95, ε 1.0'dan 0.995 ile 0.05'e). Komut: `python egit.py --bolum 1000 --tohum <tohum>`.
 
-| Labirent | En kısa yol (BFS) | İlk 100 bölüm ort. adım | Son 100 bölüm ort. adım | Öğrenilen yol (keşifsiz) |
-| :--- | :---: | :---: | :---: | :---: |
-| 1 - Kolay (8x8) | 10 | 34.7 (meraksız: 74.1) | 10.1 | **10 adım** (optimum) |
-| 2 - Kapanlı (12x12) | 18 | 33.3 (meraksız: 84.0) | 18.2 | **18 adım** (optimum) |
-| Rastgele (11x11, tohum 42) | 48 | 74.2 (meraksız: 290.2) | 48.0 | **48 adım** (optimum) |
+| Labirent tohumu | En kısa yol (BFS) | İlk 100 bölüm ort. adım | Son 100 bölüm ort. adım | Öğrenilen yol (keşifsiz) |
+| :---: | :---: | :---: | :---: | :---: |
+| 42 | 60 | 64.9 | 60.1 | **60 adım** (optimum) |
+| 1 | 50 | 64.2 | 50.1 | **50 adım** (optimum) |
+| 7 | 58 | 66.4 | 58.1 | **58 adım** (optimum) |
 
-Merak ve geri dönme cezası ilk 100 bölümdeki ortalama adım sayısını yarıdan fazla azalttı; aynı hücreye geri dönme sayısı bölüm başına 6-14'e indi. Son 100 bölümde bu sayı neredeyse 0.
-
-Son 100 bölümün ortalaması en kısa yoldan biraz uzun. Bunun sebebi eğitim sırasında ε=0.05 ile hâlâ ara sıra rastgele adım atılmasıdır. Keşif kapatıldığında (`G` tuşu) fare üç labirentte de tam en kısa yolu izler.
+Çıkmazdan geri dönme sayesinde fare ilk bölümlerde bile kaybolmuyor; ilk 100 bölümün ortalaması en kısa yolun ancak biraz üstünde. Sonunda keşif kapatıldığında (`G` tuşu) üç labirentte de tam en kısa yolu izliyor.
 
 ![Öğrenme Eğrisi](ogrenme_egrisi.png)
-
-Eğride ilk bölümlerde en kısa yoldan da kısa görünen değerler, farenin kapana yakalanıp bölümün erken bitmesidir.
 
 ### Ekran görüntüleri
 
 Görüntüler `oyun.py` gerçekten çalıştırılarak alındı.
 
-| Eğitimin başı (ε=1.0, fare rastgele geziniyor) | 1000 bölüm sonra ısı haritası (H) | Öğrenilmiş yol (G) |
+| Ana menü | İlk bölüm: çıkmaza girip geri döndü (kırmızı) | 500 bölüm sonra ısı haritası (H) |
 | :---: | :---: | :---: |
-| ![Eğitim başı](ekran_goruntuleri/lab_1_egitim_basi.png) | ![Isı haritası](ekran_goruntuleri/lab_4_isi_haritasi.png) | ![Öğrenilmiş yol](ekran_goruntuleri/lab_5_ogrenilen_yol.png) |
+| ![Menü](ekran_goruntuleri/menu.png) | ![İlk bölüm](ekran_goruntuleri/ilk_bolum_cikmaz.png) | ![Isı haritası](ekran_goruntuleri/isi_haritasi.png) |
 
-Isı haritasında yeşil hücreler yüksek, kırmızı hücreler düşük Q değerli durumlardır (kapanların çevresi). Oklar her hücrede ajanın seçeceği en iyi eylemi gösterir.
+Isı haritasında yeşil hücreler yüksek Q değerli (peynire giden yol), kırmızı hücreler düşük Q değerli durumlardır (çıkmaz kollar). Oklar her hücrede ajanın seçeceği en iyi eylemi gösterir.
 
 ---
 
@@ -166,7 +156,7 @@ Isı haritasında yeşil hücreler yüksek, kırmızı hücreler düşük Q değ
 
 ```text
 extras/labirent-fare-rl/
-├── labirent.py            # Izgara ortamı, hazır labirentler, DFS üretici, BFS en kısa yol (pygame bağımsız)
+├── labirent.py            # Izgara ortamı, rastgele DFS üretici, geri izleme yığını, BFS en kısa yol (pygame bağımsız)
 ├── ajan.py                # QAjan (Q-tablosu, epsilon-greedy, öğrenme, kaydet/yükle), egit ve ogrenilen_yol
 ├── oyun.py                # Pygame görsel arayüz, canlı öğrenme eğrisi, ısı haritası ve elle oyun modu
 ├── egit.py                # Komut satırı eğitim betiği (q_tablosu.npy ve ogrenme_egrisi.png üretir)
