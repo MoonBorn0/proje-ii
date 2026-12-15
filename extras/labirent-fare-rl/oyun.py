@@ -6,9 +6,7 @@
 
 from __future__ import annotations
 
-import math
 from pathlib import Path
-import random
 import sys
 
 KLASOR = Path(__file__).resolve().parent
@@ -26,7 +24,6 @@ from labirent import (
     EYLEM_SOL,
     EYLEM_YONLERI,
     EYLEM_YUKARI,
-    KAPAN,
     PEYNIR,
     Labirent,
 )
@@ -60,6 +57,35 @@ LABIRENT_ALAN = pygame.Rect(20, 20, 610, 595)
 BILGI_ALAN = pygame.Rect(650, 20, 370, 325)
 GRAFIK_ALAN = pygame.Rect(650, 360, 370, 255)
 KONTROL_ALAN = pygame.Rect(20, 630, 1000, 74)
+ANA_MENU_DUGME = pygame.Rect(BILGI_ALAN.right - 16 - 92, BILGI_ALAN.y + 10, 92, 26)
+
+# Sonuç kutusu yerleşimi ve düğmeleri (labirent alanının ortasında)
+SONUC_KUTU = pygame.Rect(
+    LABIRENT_ALAN.centerx - 230,
+    LABIRENT_ALAN.centery - 103,
+    460,
+    206,
+)
+SONUC_DUGMELERI: tuple[tuple[str, tuple[int, int, int]], ...] = (
+    ("Baştan Başla", RENK_YESIL),
+    ("Ana Menü", RENK_MAVI),
+)
+SONUC_DUGME_DIKDORTGENLER: tuple[pygame.Rect, ...] = (
+    pygame.Rect(SONUC_KUTU.x + 24, SONUC_KUTU.y + 116, 198, 50),
+    pygame.Rect(SONUC_KUTU.x + 238, SONUC_KUTU.y + 116, 198, 50),
+)
+
+# Ana menü yerleşimi ve seçenekleri
+MENU_PANEL = pygame.Rect(170, 80, 700, 560)
+MENU_DEKOR_ALAN = pygame.Rect(310, 112, 420, 84)
+MENU_DUGMELERI: tuple[tuple[str, tuple[int, int, int]], ...] = (
+    ("Fare Öğrensin (Q-Learning)", RENK_YESIL),
+    ("Kendin Oyna (Yön Tuşları)", RENK_TURUNCU),
+    ("Çıkış", RENK_KIRMIZI),
+)
+MENU_DUGME_DIKDORTGENLER: tuple[pygame.Rect, ...] = tuple(
+    pygame.Rect(300, 344 + i * 74, 440, 58) for i in range(len(MENU_DUGMELERI))
+)
 
 
 def yazi_tipi_olustur(boyut: int, kalin: bool = False) -> pygame.font.Font:
@@ -95,16 +121,34 @@ class LabirentOyunu:
         self.font_alt_baslik = yazi_tipi_olustur(15, kalin=True)
         self.font_normal = yazi_tipi_olustur(14, kalin=False)
         self.font_kucuk = yazi_tipi_olustur(12, kalin=False)
+        self.font_kucuk_kalin = yazi_tipi_olustur(13, kalin=True)
         self.font_bildirim = yazi_tipi_olustur(18, kalin=True)
+        self.font_sonuc_baslik = yazi_tipi_olustur(28, kalin=True)
+        self.font_sonuc_dugme = yazi_tipi_olustur(17, kalin=True)
+        self.font_menu_baslik = yazi_tipi_olustur(40, kalin=True)
+        self.font_menu_alt = yazi_tipi_olustur(18, kalin=False)
+        self.font_menu_dugme = yazi_tipi_olustur(20, kalin=True)
 
         # Mod ve durum değişkenleri
         self.calisiyor = True
-        self.mod = "egitim"  # "egitim" | "gosterim" | "elle"
+        self.mod = "menu"  # "menu" | "egitim" | "gosterim" | "elle"
         self.duraklatildi = False
+        self.sonuc_bekleniyor = False
+        self.sonuc_baslik = ""
+        self.sonuc_alt_metin = ""
+        self.sonuc_secili_dugme = 0
         self.isi_haritasi_acik = False
         self.hiz_indeksi = VARSAYILAN_HIZ_INDEKSI
         self.adim_biriktirici = 0.0
         self.fare_yonu = EYLEM_SAG
+
+        # Ana menü ve elle oyun durumu
+        self.menu_secili_dugme = 0
+        self.elle_bitti = False
+        self.elle_sonuc_metni = ""
+        self.elle_sonuc_renk = RENK_YESIL
+        self.elle_en_iyi_skorlar: dict[tuple[str, ...], int] = {}
+        self._labirent_anahtari: tuple[str, ...] = ()
 
         # Bildirim çubuğu
         self.bildirim_metni = ""
@@ -112,7 +156,6 @@ class LabirentOyunu:
         self.bildirim_renk = RENK_MAVI
 
         # Ortam ve ajan
-        self.rastgele_sayac = random.randint(1, 9999)
         self.labirent: Labirent
         self.ajan: QAjan
         self.en_kisa_yol = -1
@@ -126,11 +169,15 @@ class LabirentOyunu:
         self.bu_bolum_yolu: list[tuple[int, int]] = []
         self.son_bolum_yolu: list[tuple[int, int]] = []
 
-        self._labirenti_yukle(Labirent.hazir(1))
+        self._labirenti_yukle(Labirent.rastgele(genislik=15, yukseklik=11), hedef_mod="menu")
 
     @property
     def adim_hizi(self) -> int:
         return HIZ_KADEMELERI[self.hiz_indeksi]
+
+    @property
+    def elle_en_iyi_skor(self) -> int | None:
+        return self.elle_en_iyi_skorlar.get(self._labirent_anahtari)
 
     def bildirim_goster(
         self,
@@ -143,22 +190,104 @@ class LabirentOyunu:
         self.bildirim_sure = sure
         self.bildirim_renk = renk
 
-    def _labirenti_yukle(self, yeni_labirent: Labirent) -> None:
+    def _menuden_baslat(self, secim_indeksi: int) -> None:
+        """Ana menüdeki düğme seçimine göre yeni rastgele labirentle ilgili modu başlatır veya çıkar."""
+        if secim_indeksi == 0:
+            yeni_labirent = Labirent.rastgele(genislik=15, yukseklik=11)
+            self._labirenti_yukle(yeni_labirent, hedef_mod="egitim")
+            self.bildirim_goster(f"Eğitim başladı: {self.labirent.ad}", sure=1.5, renk=RENK_YESIL)
+        elif secim_indeksi == 1:
+            yeni_labirent = Labirent.rastgele(genislik=15, yukseklik=11)
+            self._labirenti_yukle(yeni_labirent, hedef_mod="elle")
+            self.bildirim_goster(
+                "Kendin Oyna: Ok tuşları veya WASD",
+                sure=1.8,
+                renk=RENK_TURUNCU,
+            )
+        elif secim_indeksi == 2:
+            self.calisiyor = False
+
+    def _sonucu_ac(self, baslik: str, alt_metin: str) -> None:
+        """Peynir bulunduğunda labirent ortasındaki sonuç kutusunu açar."""
+        self.sonuc_bekleniyor = True
+        self.sonuc_baslik = baslik
+        self.sonuc_alt_metin = alt_metin
+        self.sonuc_secili_dugme = 0
+        self.adim_biriktirici = 0.0
+        self.bildirim_sure = 0.0
+        self.bildirim_metni = ""
+
+    def _sonucu_kapat(self) -> None:
+        """Sonuç bekleme ekranını kapatır."""
+        self.sonuc_bekleniyor = False
+        self.sonuc_baslik = ""
+        self.sonuc_alt_metin = ""
+        self.sonuc_secili_dugme = 0
+
+    def _sonuc_bastan_basla(self) -> None:
+        """Sonuç ekranından 'Baştan Başla' seçildiğinde mevcut modu yeniden başlatır."""
+        self._sonucu_kapat()
+        if self.mod == "elle":
+            self._elle_yeniden_baslat()
+        elif self.mod == "gosterim":
+            self.duraklatildi = False
+            self.adim_biriktirici = 0.0
+            self._yeni_bolum_baslat()
+            self.bildirim_goster("Öğrenilmiş yol yeniden gösteriliyor...", sure=1.2, renk=RENK_ALTIN)
+        else:
+            # Eğitim modu: Q-tablosu ve öğrenilenler korunur, yeni deneme başlar
+            self.duraklatildi = False
+            self.adim_biriktirici = 0.0
+            self._yeni_bolum_baslat()
+
+    def _sonuc_dugmesi_uygula(self, secim_indeksi: int) -> None:
+        """Sonuç kutusundaki düğme seçimini uygular."""
+        if secim_indeksi == 0:
+            self._sonuc_bastan_basla()
+        elif secim_indeksi == 1:
+            self._ana_menuye_don()
+
+    def _ana_menuye_don(self) -> None:
+        """Oyun modundan ana menüye döner."""
+        self._sonucu_kapat()
+        self.mod = "menu"
+        self.duraklatildi = False
+        self.elle_bitti = False
+        self.elle_sonuc_metni = ""
+        self.bildirim_sure = 0.0
+        self.bildirim_metni = ""
+
+    def _elle_yeniden_baslat(self, bildirim: str = "Baştan başlandı.") -> None:
+        """Kendin Oyna modunda fareyi başlangıca döndürür."""
+        self._sonucu_kapat()
+        self.elle_bitti = False
+        self.elle_sonuc_metni = ""
+        self._yeni_bolum_baslat()
+        if bildirim:
+            self.bildirim_goster(bildirim, sure=1.0, renk=RENK_TURUNCU)
+
+    def _labirenti_yukle(self, yeni_labirent: Labirent, hedef_mod: str | None = None) -> None:
         """Yeni labirent kurar ve ajanı/istatistikleri sıfırlar."""
         self.labirent = yeni_labirent
+        self._labirent_anahtari = tuple("".join(satir) for satir in self.labirent.izgara)
         self.en_kisa_yol = self.labirent.en_kisa_yol_uzunlugu()
         self.ajan = QAjan(self.labirent.satir_sayisi, self.labirent.sutun_sayisi)
-        self._gecmisi_sifirla()
+        if hedef_mod is None:
+            hedef_mod = "elle" if self.mod == "elle" else "egitim"
+        self._gecmisi_sifirla(hedef_mod=hedef_mod)
 
-    def _gecmisi_sifirla(self) -> None:
+    def _gecmisi_sifirla(self, hedef_mod: str = "egitim") -> None:
         """Eğitim sayaçlarını ve mevcut bölümü sıfırlar."""
+        self._sonucu_kapat()
         self.bolum_no = 0
         self.son_bolum_adimi = None
         self.son_bolum_odulu = None
         self.bolum_adimlari.clear()
         self.son_bolum_yolu.clear()
-        self.mod = "egitim"
+        self.mod = hedef_mod
         self.duraklatildi = False
+        self.elle_bitti = False
+        self.elle_sonuc_metni = ""
         self.adim_biriktirici = 0.0
         self._yeni_bolum_baslat()
 
@@ -172,7 +301,7 @@ class LabirentOyunu:
     def _egitim_adimi(self) -> None:
         """Eğitim modunda tek bir Q-learning adımı yürütür."""
         durum = self.labirent.fare_konum
-        eylem = self.ajan.eylem_sec(durum, kesif=True)
+        eylem = self.ajan.eylem_sec(durum, kesif=True, labirent=self.labirent)
         self.fare_yonu = eylem
         yeni_durum, odul, bitti = self.labirent.adim(eylem)
         self.ajan.ogren(durum, eylem, odul, yeni_durum, bitti)
@@ -180,15 +309,25 @@ class LabirentOyunu:
         self.bu_bolum_yolu.append(yeni_durum)
 
         if bitti:
-            if yeni_durum == self.labirent.peynir:
-                self.bildirim_goster("Peynir bulundu!", sure=1.0, renk=RENK_YESIL)
+            peynir_bulundu = yeni_durum == self.labirent.peynir
             self.ajan.bolum_bitti()
             self.bolum_no += 1
-            self.son_bolum_adimi = self.labirent.adim_sayisi
+            adim = self.labirent.adim_sayisi
+            self.son_bolum_adimi = adim
             self.son_bolum_odulu = self.bu_bolum_odulu
-            self.bolum_adimlari.append(self.labirent.adim_sayisi)
+            self.bolum_adimlari.append(adim)
             self.son_bolum_yolu = list(self.bu_bolum_yolu)
-            self._yeni_bolum_baslat()
+            if peynir_bulundu:
+                if self.en_kisa_yol > 0:
+                    alt_metin = (
+                        f"Deneme {self.bolum_no}: {adim} adımda buldu "
+                        f"(en kısa yol: {self.en_kisa_yol})"
+                    )
+                else:
+                    alt_metin = f"Deneme {self.bolum_no}: {adim} adımda buldu"
+                self._sonucu_ac("Peynir bulundu!", alt_metin)
+            else:
+                self._yeni_bolum_baslat()
 
     def _gosterim_adimi(self) -> None:
         """G modunda keşifsiz (açgözlü) tek bir adım yürütür."""
@@ -203,13 +342,12 @@ class LabirentOyunu:
             self.son_bolum_yolu = list(self.bu_bolum_yolu)
             self.duraklatildi = True
             if yeni_durum == self.labirent.peynir:
-                self.bildirim_goster(
-                    f"Peynir bulundu! ({self.labirent.adim_sayisi} adım)",
-                    sure=2.2,
-                    renk=RENK_YESIL,
-                )
-            elif yeni_durum in self.labirent.kapanlar:
-                self.bildirim_goster("Fare kapana yakalandı!", sure=1.8, renk=RENK_KIRMIZI)
+                adim = self.labirent.adim_sayisi
+                if self.en_kisa_yol > 0:
+                    alt_metin = f"Öğrenilmiş yol: {adim} adım (en kısa yol: {self.en_kisa_yol})"
+                else:
+                    alt_metin = f"Öğrenilmiş yol: {adim} adım"
+                self._sonucu_ac("Peynir bulundu!", alt_metin)
             else:
                 self.bildirim_goster(
                     "Adım sınırına ulaşıldı (öğrenme yetersiz).",
@@ -218,7 +356,10 @@ class LabirentOyunu:
                 )
 
     def _elle_adim(self, eylem: int) -> None:
-        """M modunda kullanıcının ok tuşlarıyla verdiği eylemi uygular."""
+        """Elle oyun modunda kullanıcının yön tuşları/WASD ile verdiği eylemi uygular."""
+        if self.elle_bitti:
+            return
+
         self.fare_yonu = eylem
         yeni_durum, odul, bitti = self.labirent.adim(eylem)
         self.bu_bolum_odulu += odul
@@ -226,20 +367,28 @@ class LabirentOyunu:
 
         if bitti:
             self.son_bolum_yolu = list(self.bu_bolum_yolu)
+            self.elle_bitti = True
+            adim = self.labirent.adim_sayisi
             if yeni_durum == self.labirent.peynir:
-                self.bildirim_goster(
-                    f"Peynir bulundu! ({self.labirent.adim_sayisi} adım)",
-                    sure=1.8,
-                    renk=RENK_YESIL,
-                )
-            elif yeni_durum in self.labirent.kapanlar:
-                self.bildirim_goster("Kapana yakalandın!", sure=1.5, renk=RENK_KIRMIZI)
+                onceki_en_iyi = self.elle_en_iyi_skor
+                if onceki_en_iyi is None or adim < onceki_en_iyi:
+                    self.elle_en_iyi_skorlar[self._labirent_anahtari] = adim
+
+                if self.en_kisa_yol > 0:
+                    mesaj = f"{adim} adımda buldun! En kısa yol: {self.en_kisa_yol}"
+                else:
+                    mesaj = f"Peyniri {adim} adımda buldun!"
+                self.elle_sonuc_metni = mesaj
+                self.elle_sonuc_renk = RENK_YESIL
+                self._sonucu_ac("Peynir bulundu!", mesaj)
             else:
-                self.bildirim_goster("Adım sınırı doldu!", sure=1.5, renk=RENK_TURUNCU)
-            self._yeni_bolum_baslat()
+                self.elle_sonuc_metni = "Adım sınırı doldu!"
+                self.elle_sonuc_renk = RENK_TURUNCU
+                self.bildirim_goster("Adım sınırı doldu!", sure=2.5, renk=RENK_TURUNCU)
 
     def _hizli_egit_500(self) -> None:
         """500 bölümü görselsiz hızlı eğitir ve grafiği/izi günceller."""
+        self._sonucu_kapat()
         adimlar, oduller = egit(self.labirent, self.ajan, 500)
         self.bolum_no += len(adimlar)
         self.bolum_adimlari.extend(adimlar)
@@ -247,16 +396,75 @@ class LabirentOyunu:
         self.son_bolum_odulu = oduller[-1]
         self.son_bolum_yolu = ogrenilen_yol(self.labirent, self.ajan)
         self.mod = "egitim"
+        self.duraklatildi = False
+        self.elle_bitti = False
+        self.elle_sonuc_metni = ""
         self.adim_biriktirici = 0.0
         self._yeni_bolum_baslat()
         self.bildirim_goster("500 bölüm hızlı eğitildi!", sure=1.6, renk=RENK_YESIL)
 
+    def _menu_olayi_isle(self, olay: pygame.event.Event) -> None:
+        """Ana menü ekranındaki fare ve klavye olaylarını işler."""
+        if olay.type == pygame.MOUSEMOTION:
+            for i, dikdortgen in enumerate(MENU_DUGME_DIKDORTGENLER):
+                if dikdortgen.collidepoint(olay.pos):
+                    self.menu_secili_dugme = i
+                    break
+            return
+
+        if olay.type == pygame.MOUSEBUTTONDOWN and olay.button == 1:
+            for i, dikdortgen in enumerate(MENU_DUGME_DIKDORTGENLER):
+                if dikdortgen.collidepoint(olay.pos):
+                    self.menu_secili_dugme = i
+                    self._menuden_baslat(i)
+                    return
+            return
+
+        if olay.type != pygame.KEYDOWN:
+            return
+
+        tus = olay.key
+        if tus == pygame.K_ESCAPE:
+            self.calisiyor = False
+        elif tus in (pygame.K_UP, pygame.K_w):
+            self.menu_secili_dugme = (self.menu_secili_dugme - 1) % len(MENU_DUGMELERI)
+        elif tus in (pygame.K_DOWN, pygame.K_s):
+            self.menu_secili_dugme = (self.menu_secili_dugme + 1) % len(MENU_DUGMELERI)
+        elif tus in (pygame.K_RETURN, pygame.K_KP_ENTER, pygame.K_SPACE):
+            self._menuden_baslat(self.menu_secili_dugme)
+
     def _olaylari_isle(self) -> None:
-        """Klavye ve pencere olaylarını işler."""
+        """Klavye, fare ve pencere olaylarını işler."""
         for olay in pygame.event.get():
             if olay.type == pygame.QUIT:
                 self.calisiyor = False
                 return
+
+            if self.mod == "menu":
+                self._menu_olayi_isle(olay)
+                if not self.calisiyor or self.mod != "menu":
+                    return
+                continue
+
+            if olay.type == pygame.MOUSEMOTION:
+                if self.sonuc_bekleniyor:
+                    for i, dikdortgen in enumerate(SONUC_DUGME_DIKDORTGENLER):
+                        if dikdortgen.collidepoint(olay.pos):
+                            self.sonuc_secili_dugme = i
+                            break
+                continue
+
+            if olay.type == pygame.MOUSEBUTTONDOWN and olay.button == 1:
+                if ANA_MENU_DUGME.collidepoint(olay.pos):
+                    self._ana_menuye_don()
+                    return
+                if self.sonuc_bekleniyor:
+                    for i, dikdortgen in enumerate(SONUC_DUGME_DIKDORTGENLER):
+                        if dikdortgen.collidepoint(olay.pos):
+                            self.sonuc_secili_dugme = i
+                            self._sonuc_dugmesi_uygula(i)
+                            return
+                continue
 
             if olay.type != pygame.KEYDOWN:
                 continue
@@ -265,14 +473,55 @@ class LabirentOyunu:
             karakter = olay.unicode
 
             if tus == pygame.K_ESCAPE:
-                self.calisiyor = False
+                self._ana_menuye_don()
                 return
+
+            # Sonuç bekleme ekranı klavye kontrolleri (Sol/Sağ + Enter, Boşluk: Baştan Başla)
+            if self.sonuc_bekleniyor:
+                if tus in (pygame.K_LEFT, pygame.K_a):
+                    self.sonuc_secili_dugme = (self.sonuc_secili_dugme - 1) % len(SONUC_DUGMELERI)
+                    continue
+                if tus in (pygame.K_RIGHT, pygame.K_d):
+                    self.sonuc_secili_dugme = (self.sonuc_secili_dugme + 1) % len(SONUC_DUGMELERI)
+                    continue
+                if tus in (pygame.K_RETURN, pygame.K_KP_ENTER):
+                    self._sonuc_dugmesi_uygula(self.sonuc_secili_dugme)
+                    if self.mod == "menu":
+                        return
+                    continue
+                if tus == pygame.K_SPACE:
+                    self._sonuc_bastan_basla()
+                    continue
+
+            # Elle oyun modunda yön tuşları, WASD ve yeniden başlatma (R / Enter)
+            if self.mod == "elle":
+                if tus in (pygame.K_RETURN, pygame.K_KP_ENTER) and self.elle_bitti:
+                    self._elle_yeniden_baslat()
+                    continue
+                if tus == pygame.K_r:
+                    self._elle_yeniden_baslat()
+                    continue
+                yon_haritasi = {
+                    pygame.K_UP: EYLEM_YUKARI,
+                    pygame.K_w: EYLEM_YUKARI,
+                    pygame.K_RIGHT: EYLEM_SAG,
+                    pygame.K_d: EYLEM_SAG,
+                    pygame.K_DOWN: EYLEM_ASAGI,
+                    pygame.K_s: EYLEM_ASAGI,
+                    pygame.K_LEFT: EYLEM_SOL,
+                    pygame.K_a: EYLEM_SOL,
+                }
+                if tus in yon_haritasi:
+                    self._elle_adim(yon_haritasi[tus])
+                    continue
 
             # Boşluk: eğitimi duraklat / sürdür
             if tus == pygame.K_SPACE:
                 if self.mod != "egitim":
                     self.mod = "egitim"
                     self.duraklatildi = False
+                    self.elle_bitti = False
+                    self.elle_sonuc_metni = ""
                     self._yeni_bolum_baslat()
                     self.bildirim_goster("Eğitim moduna dönüldü.", sure=1.2)
                 else:
@@ -301,8 +550,11 @@ class LabirentOyunu:
 
             # G: öğrenilmiş yolu göster (keşifsiz adım adım animasyon)
             if tus == pygame.K_g:
+                self._sonucu_kapat()
                 self.mod = "gosterim"
                 self.duraklatildi = False
+                self.elle_bitti = False
+                self.elle_sonuc_metni = ""
                 self.adim_biriktirici = 0.0
                 self._yeni_bolum_baslat()
                 self.bildirim_goster("Öğrenilmiş yol gösteriliyor (keşifsiz)...", sure=1.4, renk=RENK_ALTIN)
@@ -310,16 +562,21 @@ class LabirentOyunu:
 
             # M: elle oyna / tekrar M ile eğitime dön
             if tus == pygame.K_m:
+                self._sonucu_kapat()
                 if self.mod == "elle":
                     self.mod = "egitim"
                     self.duraklatildi = False
+                    self.elle_bitti = False
+                    self.elle_sonuc_metni = ""
                     self._yeni_bolum_baslat()
                     self.bildirim_goster("Eğitim moduna dönüldü.", sure=1.2)
                 else:
                     self.mod = "elle"
                     self.duraklatildi = False
+                    self.elle_bitti = False
+                    self.elle_sonuc_metni = ""
                     self._yeni_bolum_baslat()
-                    self.bildirim_goster("Elle oyun modu (Ok tuşları)", sure=1.5, renk=RENK_TURUNCU)
+                    self.bildirim_goster("Elle oyun modu (Ok tuşları / WASD)", sure=1.5, renk=RENK_TURUNCU)
                 continue
 
             # H: Q değerleri ısı haritası ve en iyi eylem okları
@@ -329,32 +586,15 @@ class LabirentOyunu:
                 self.bildirim_goster(metin, sure=1.0)
                 continue
 
-            # 1 / 2: hazır labirentler
-            if tus in (pygame.K_1, pygame.K_KP1):
-                self._labirenti_yukle(Labirent.hazir(1))
-                self.bildirim_goster("Hazır Labirent 1 yüklendi.", sure=1.3)
-                continue
-
-            if tus in (pygame.K_2, pygame.K_KP2):
-                self._labirenti_yukle(Labirent.hazir(2))
-                self.bildirim_goster("Hazır Labirent 2 yüklendi.", sure=1.3)
-                continue
-
             # N: yeni rastgele labirent
             if tus == pygame.K_n:
-                self.rastgele_sayac += 1
-                yeni = Labirent.rastgele(
-                    genislik=11,
-                    yukseklik=11,
-                    tohum=self.rastgele_sayac,
-                    kapan_sayisi=2,
-                )
+                yeni = Labirent.rastgele(genislik=15, yukseklik=11)
                 self._labirenti_yukle(yeni)
                 self.bildirim_goster("Yeni rastgele labirent üretildi.", sure=1.3)
                 continue
 
-            # S / L: Q-tablosunu kaydet / yükle
-            if tus == pygame.K_s:
+            # S / L: Q-tablosunu kaydet / yükle (elle modda S aşağı yönüdür)
+            if tus == pygame.K_s and self.mod != "elle":
                 kayit_yolu = self.ajan.kaydet(Q_DOSYA_YOLU)
                 self.bildirim_goster(f"Kaydedildi: {kayit_yolu.name}", sure=1.5, renk=RENK_YESIL)
                 continue
@@ -362,7 +602,10 @@ class LabirentOyunu:
             if tus == pygame.K_l:
                 try:
                     self.ajan.yukle(Q_DOSYA_YOLU)
+                    self._sonucu_kapat()
                     self.son_bolum_yolu = ogrenilen_yol(self.labirent, self.ajan)
+                    self.elle_bitti = False
+                    self.elle_sonuc_metni = ""
                     self._yeni_bolum_baslat()
                     self.bildirim_goster(
                         f"Yüklendi: {Q_DOSYA_YOLU.name}",
@@ -380,23 +623,12 @@ class LabirentOyunu:
                 self.bildirim_goster("Ajan ve Q-tablosu sıfırlandı.", sure=1.3, renk=RENK_TURUNCU)
                 continue
 
-            # Elle oyun modunda ok tuşları
-            if self.mod == "elle":
-                yon_haritasi = {
-                    pygame.K_UP: EYLEM_YUKARI,
-                    pygame.K_RIGHT: EYLEM_SAG,
-                    pygame.K_DOWN: EYLEM_ASAGI,
-                    pygame.K_LEFT: EYLEM_SOL,
-                }
-                if tus in yon_haritasi:
-                    self._elle_adim(yon_haritasi[tus])
-
     def _guncelle(self, dt: float) -> None:
         """Zaman tabanlı animasyon ve öğrenme adımlarını ilerletir."""
         if self.bildirim_sure > 0.0:
             self.bildirim_sure = max(0.0, self.bildirim_sure - dt)
 
-        if self.mod == "elle" or self.duraklatildi:
+        if self.mod in ("menu", "elle") or self.duraklatildi or self.sonuc_bekleniyor:
             return
 
         # Gösterim modunda yolun izlenebilmesi için hızı makul üst sınırda tut
@@ -411,9 +643,12 @@ class LabirentOyunu:
             islenen += 1
             if self.mod == "egitim":
                 self._egitim_adimi()
+                if self.sonuc_bekleniyor:
+                    self.adim_biriktirici = 0.0
+                    break
             elif self.mod == "gosterim":
                 self._gosterim_adimi()
-                if self.duraklatildi:
+                if self.duraklatildi or self.sonuc_bekleniyor:
                     self.adim_biriktirici = 0.0
                     break
 
@@ -432,7 +667,7 @@ class LabirentOyunu:
         return hucre_boy, bas_x, bas_y
 
     def _labirenti_ciz(self) -> None:
-        """Labirent, ısı haritası, fare izi, peynir, kapanlar ve fareyi çizer."""
+        """Labirent, ısı haritası, fare izi, peynir ve fareyi çizer."""
         pygame.draw.rect(self.ekran, RENK_PANEL, LABIRENT_ALAN, border_radius=10)
         pygame.draw.rect(self.ekran, RENK_PANEL_KENAR, LABIRENT_ALAN, width=1, border_radius=10)
 
@@ -482,11 +717,19 @@ class LabirentOyunu:
                 # Isı haritası açıksa en iyi eylem okunu çiz
                 if (
                     self.isi_haritasi_acik
-                    and hucre not in (PEYNIR, KAPAN)
+                    and hucre != PEYNIR
                     and np.any(np.abs(q_degerleri) > 1e-9)
                 ):
                     en_iyi_eylem = int(np.argmax(q_degerleri))
                     self._ok_ciz(x + hucre_boy // 2, y + hucre_boy // 2, hucre_boy, en_iyi_eylem)
+
+        # Eğitimde bu bölümün keşfi: şu anki yol sarımsı, girip geri dönülen çıkmazlar kırmızımsı
+        if self.mod == "egitim" and not self.isi_haritasi_acik:
+            yol = set(self.labirent.yol_yigini)
+            for r, c in self.labirent.ziyaret_edilen:
+                ton = (150, 130, 60) if (r, c) in yol else (150, 70, 70)
+                hucre = pygame.Rect(bas_x + c * hucre_boy, bas_y + r * hucre_boy, hucre_boy, hucre_boy)
+                pygame.draw.rect(self.ekran, renk_karistir(RENK_ZEMIN, ton, 0.45), hucre.inflate(-2, -2))
 
         # 2. Son bölümün fare izini soluk renkle çiz
         self._yol_izi_ciz(self.son_bolum_yolu, hucre_boy, bas_x, bas_y, (90, 160, 215), kalinlik=3)
@@ -496,16 +739,13 @@ class LabirentOyunu:
             iz_rengi = RENK_ALTIN if self.mod == "gosterim" else RENK_TURUNCU
             self._yol_izi_ciz(self.bu_bolum_yolu, hucre_boy, bas_x, bas_y, iz_rengi, kalinlik=4)
 
-        # 3. Peynir ve kapanları çiz
+        # 3. Peyniri çiz
         for r in range(self.labirent.satir_sayisi):
             for c in range(self.labirent.sutun_sayisi):
-                hucre = self.labirent.izgara[r][c]
-                merkez_x = bas_x + c * hucre_boy + hucre_boy // 2
-                merkez_y = bas_y + r * hucre_boy + hucre_boy // 2
-                if hucre == PEYNIR:
+                if self.labirent.izgara[r][c] == PEYNIR:
+                    merkez_x = bas_x + c * hucre_boy + hucre_boy // 2
+                    merkez_y = bas_y + r * hucre_boy + hucre_boy // 2
                     self._peynir_ciz(merkez_x, merkez_y, hucre_boy)
-                elif hucre == KAPAN:
-                    self._kapan_ciz(merkez_x, merkez_y, hucre_boy)
 
         # 4. Fareyi çiz
         fr, fc = self.labirent.fare_konum
@@ -513,8 +753,14 @@ class LabirentOyunu:
         fare_y = bas_y + fr * hucre_boy + hucre_boy // 2
         self._fare_ciz(fare_x, fare_y, hucre_boy)
 
-        # 5. Kısa bildirim bandı (varsa)
-        if self.bildirim_sure > 0.0 and self.bildirim_metni:
+        # 5. Sonuç kutusu, elle oyun sonuç bandı veya kısa bildirim (varsa)
+        if self.sonuc_bekleniyor:
+            self._sonuc_kutusu_ciz()
+            if self.bildirim_sure > 0.0 and self.bildirim_metni:
+                self._bildirim_ciz()
+        elif self.mod == "elle" and self.elle_bitti and self.elle_sonuc_metni:
+            self._elle_sonuc_bandi_ciz()
+        elif self.bildirim_sure > 0.0 and self.bildirim_metni:
             self._bildirim_ciz()
 
     def _ok_ciz(self, cx: int, cy: int, hucre_boy: int, eylem: int) -> None:
@@ -573,21 +819,6 @@ class LabirentOyunu:
         pygame.draw.circle(self.ekran, (205, 138, 22), (cx - r // 4, cy + r // 4), delik_r)
         pygame.draw.circle(self.ekran, (205, 138, 22), (cx + r // 3, cy + r // 3), max(1, delik_r - 1))
         pygame.draw.circle(self.ekran, (205, 138, 22), (cx - r // 6, cy - r // 5), max(1, delik_r - 1))
-
-    def _kapan_ciz(self, cx: int, cy: int, hucre_boy: int) -> None:
-        """Ahşap tabanlı, metal yaylı fare kapanı çizimi."""
-        w = max(14, int(hucre_boy * 0.66))
-        h = max(12, int(hucre_boy * 0.50))
-        taban = pygame.Rect(cx - w // 2, cy - h // 2, w, h)
-        pygame.draw.rect(self.ekran, (139, 86, 48), taban, border_radius=4)
-        pygame.draw.rect(self.ekran, (92, 54, 28), taban, width=2, border_radius=4)
-
-        # Metal yay çemberi ve çarpı uyarısı
-        yay_dikdortgen = pygame.Rect(cx - w // 3, cy - h // 2 - 2, (2 * w) // 3, h)
-        pygame.draw.arc(self.ekran, (203, 213, 225), yay_dikdortgen, 0.2, math.pi - 0.2, 2)
-        c_boy = max(4, min(w, h) // 4)
-        pygame.draw.line(self.ekran, RENK_KIRMIZI, (cx - c_boy, cy - c_boy), (cx + c_boy, cy + c_boy), 2)
-        pygame.draw.line(self.ekran, RENK_KIRMIZI, (cx + c_boy, cy - c_boy), (cx - c_boy, cy + c_boy), 2)
 
     def _fare_ciz(self, cx: int, cy: int, hucre_boy: int) -> None:
         """Yuvarlak kulaklı, pembe burunlu, bıyıklı sevimli fare çizimi."""
@@ -655,20 +886,258 @@ class LabirentOyunu:
         pygame.draw.rect(self.ekran, (255, 255, 255), kutu, width=1, border_radius=8)
         self.ekran.blit(yazi, (kutu.x + 17, kutu.y + 7))
 
+    def _elle_sonuc_bandi_ciz(self) -> None:
+        """Kendin Oyna modunda bölüm bitince sonuç ve yeniden başlama bandını çizer."""
+        ana_yazi = self.font_bildirim.render(self.elle_sonuc_metni, True, (255, 255, 255))
+        alt_yazi = self.font_kucuk.render(
+            "Yeniden başlamak için R veya Enter'a bas",
+            True,
+            (238, 243, 250),
+        )
+        kutu_w = max(ana_yazi.get_width(), alt_yazi.get_width()) + 40
+        kutu_h = ana_yazi.get_height() + alt_yazi.get_height() + 20
+        kutu = pygame.Rect(
+            LABIRENT_ALAN.centerx - kutu_w // 2,
+            LABIRENT_ALAN.y + 16,
+            kutu_w,
+            kutu_h,
+        )
+        kutu_renk = renk_karistir(RENK_ARKAPLAN, self.elle_sonuc_renk, 0.85)
+        pygame.draw.rect(self.ekran, kutu_renk, kutu, border_radius=8)
+        pygame.draw.rect(self.ekran, (255, 255, 255), kutu, width=1, border_radius=8)
+        self.ekran.blit(ana_yazi, (kutu.centerx - ana_yazi.get_width() // 2, kutu.y + 8))
+        self.ekran.blit(
+            alt_yazi,
+            (kutu.centerx - alt_yazi.get_width() // 2, kutu.y + 12 + ana_yazi.get_height()),
+        )
+
+    def _dugme_ciz(
+        self,
+        dikdortgen: pygame.Rect,
+        etiket: str,
+        vurgu: tuple[int, int, int],
+        yazi_tipi: pygame.font.Font,
+        *,
+        secili: bool = False,
+        uzerinde: bool = False,
+        kose_yaricapi: int = 10,
+        sol_serit: bool = True,
+        secim_oku: bool = True,
+    ) -> None:
+        """Menü ve sonuç ekranı düğmelerini ortak görsel stille çizer."""
+        if uzerinde:
+            dolgu = renk_karistir(RENK_ZEMIN, vurgu, 0.38)
+            kenar = vurgu
+            kenar_kalinlik = 2
+            yazi_renk = (255, 255, 255)
+        elif secili:
+            dolgu = renk_karistir(RENK_ZEMIN, vurgu, 0.24)
+            kenar = vurgu
+            kenar_kalinlik = 2
+            yazi_renk = RENK_METIN
+        else:
+            dolgu = renk_karistir(RENK_ZEMIN, vurgu, 0.08)
+            kenar = RENK_PANEL_KENAR
+            kenar_kalinlik = 1
+            yazi_renk = RENK_METIN
+
+        pygame.draw.rect(self.ekran, dolgu, dikdortgen, border_radius=kose_yaricapi)
+        pygame.draw.rect(self.ekran, kenar, dikdortgen, width=kenar_kalinlik, border_radius=kose_yaricapi)
+
+        if sol_serit:
+            serit = pygame.Rect(dikdortgen.x + 8, dikdortgen.y + 10, 5, dikdortgen.height - 20)
+            pygame.draw.rect(self.ekran, vurgu, serit, border_radius=3)
+
+        if secim_oku and (secili or uzerinde):
+            ok_x = dikdortgen.x + 22
+            ok_y = dikdortgen.centery
+            pygame.draw.polygon(
+                self.ekran,
+                vurgu,
+                [(ok_x, ok_y - 6), (ok_x + 9, ok_y), (ok_x, ok_y + 6)],
+            )
+
+        yazi = yazi_tipi.render(etiket, True, yazi_renk)
+        self.ekran.blit(
+            yazi,
+            (
+                dikdortgen.centerx - yazi.get_width() // 2,
+                dikdortgen.centery - yazi.get_height() // 2,
+            ),
+        )
+
+    def _sonuc_kutusu_ciz(self) -> None:
+        """Labirent alanının ortasında yarı saydam 'Peynir bulundu!' sonuç kutusunu çizer."""
+        kutu = SONUC_KUTU
+        yuzey = pygame.Surface((kutu.width, kutu.height), pygame.SRCALPHA)
+        pygame.draw.rect(
+            yuzey,
+            (*RENK_PANEL, 224),
+            yuzey.get_rect(),
+            border_radius=14,
+        )
+        pygame.draw.rect(
+            yuzey,
+            (*RENK_YESIL, 245),
+            yuzey.get_rect(),
+            width=2,
+            border_radius=14,
+        )
+        self.ekran.blit(yuzey, kutu.topleft)
+
+        # Başlık ve alt bilgi metni
+        baslik = self.font_sonuc_baslik.render(self.sonuc_baslik, True, RENK_YESIL)
+        self.ekran.blit(baslik, (kutu.centerx - baslik.get_width() // 2, kutu.y + 20))
+
+        alt_yazi = self.font_alt_baslik.render(self.sonuc_alt_metin, True, RENK_METIN)
+        if alt_yazi.get_width() > kutu.width - 32:
+            alt_yazi = self.font_normal.render(self.sonuc_alt_metin, True, RENK_METIN)
+        self.ekran.blit(alt_yazi, (kutu.centerx - alt_yazi.get_width() // 2, kutu.y + 66))
+
+        pygame.draw.line(
+            self.ekran,
+            RENK_PANEL_KENAR,
+            (kutu.x + 28, kutu.y + 100),
+            (kutu.right - 28, kutu.y + 100),
+            1,
+        )
+
+        # "Baştan Başla" ve "Ana Menü" düğmeleri
+        fare_pos = pygame.mouse.get_pos()
+        for i, ((etiket, vurgu), dikdortgen) in enumerate(zip(SONUC_DUGMELERI, SONUC_DUGME_DIKDORTGENLER)):
+            self._dugme_ciz(
+                dikdortgen,
+                etiket,
+                vurgu,
+                self.font_sonuc_dugme,
+                secili=(i == self.sonuc_secili_dugme),
+                uzerinde=dikdortgen.collidepoint(fare_pos),
+                kose_yaricapi=9,
+                sol_serit=True,
+                secim_oku=True,
+            )
+
+        ipucu = self.font_kucuk.render(
+            "Sol/Sağ: Seç   |   Enter: Onayla   |   Boşluk: Baştan Başla",
+            True,
+            RENK_METIN_SOLUK,
+        )
+        self.ekran.blit(ipucu, (kutu.centerx - ipucu.get_width() // 2, kutu.y + 178))
+
+    def _menu_ciz(self) -> None:
+        """Açılış ekranını (ana menüyü) çizer."""
+        # Arka plan hafif ızgara dokusu
+        izgara_renk = renk_karistir(RENK_ARKAPLAN, RENK_IZGARA, 0.35)
+        for gx in range(0, PENCERE_GENISLIK, 40):
+            pygame.draw.line(self.ekran, izgara_renk, (gx, 0), (gx, PENCERE_YUKSEKLIK), 1)
+        for gy in range(0, PENCERE_YUKSEKLIK, 40):
+            pygame.draw.line(self.ekran, izgara_renk, (0, gy), (PENCERE_GENISLIK, gy), 1)
+
+        # Ana menü kartı
+        pygame.draw.rect(self.ekran, RENK_PANEL, MENU_PANEL, border_radius=14)
+        pygame.draw.rect(self.ekran, RENK_PANEL_KENAR, MENU_PANEL, width=1, border_radius=14)
+
+        # Üst dekor: fare, iz noktaları ve peynir
+        pygame.draw.rect(self.ekran, RENK_ZEMIN, MENU_DEKOR_ALAN, border_radius=10)
+        pygame.draw.rect(self.ekran, RENK_PANEL_KENAR, MENU_DEKOR_ALAN, width=1, border_radius=10)
+
+        dekor_y = MENU_DEKOR_ALAN.centery
+        for i in range(7):
+            nx = 425 + i * 30
+            nokta_renk = renk_karistir(RENK_MAVI, RENK_ALTIN, i / 6)
+            pygame.draw.circle(self.ekran, nokta_renk, (nx, dekor_y), 3)
+
+        eski_yon = self.fare_yonu
+        self.fare_yonu = EYLEM_SAG
+        self._fare_ciz(365, dekor_y, 84)
+        self.fare_yonu = eski_yon
+        self._peynir_ciz(675, dekor_y, 84)
+
+        # Başlık ve alt başlık
+        baslik = self.font_menu_baslik.render("LABİRENT VE FARE", True, RENK_METIN)
+        baslik_y = 216
+        self.ekran.blit(baslik, (MENU_PANEL.centerx - baslik.get_width() // 2, baslik_y))
+
+        alt_baslik = self.font_menu_alt.render(
+            "Pekiştirmeli öğrenme ile peyniri bul",
+            True,
+            RENK_METIN_SOLUK,
+        )
+        alt_y = baslik_y + baslik.get_height() + 4
+        self.ekran.blit(alt_baslik, (MENU_PANEL.centerx - alt_baslik.get_width() // 2, alt_y))
+
+        pygame.draw.line(
+            self.ekran,
+            RENK_PANEL_KENAR,
+            (MENU_PANEL.x + 60, 318),
+            (MENU_PANEL.right - 60, 318),
+            1,
+        )
+
+        fare_pos = pygame.mouse.get_pos()
+
+        # Ana menü büyük düğmeleri
+        for i, ((etiket, vurgu), dikdortgen) in enumerate(zip(MENU_DUGMELERI, MENU_DUGME_DIKDORTGENLER)):
+            self._dugme_ciz(
+                dikdortgen,
+                etiket,
+                vurgu,
+                self.font_menu_dugme,
+                secili=(i == self.menu_secili_dugme),
+                uzerinde=dikdortgen.collidepoint(fare_pos),
+            )
+
+        # Alt klavye ipucu satırı
+        ipucu = self.font_kucuk.render(
+            "Yukarı/Aşağı: Düğme Seç   |   Enter: Başlat   |   Esc: Çıkış",
+            True,
+            RENK_METIN_SOLUK,
+        )
+        self.ekran.blit(ipucu, (MENU_PANEL.centerx - ipucu.get_width() // 2, 592))
+
     def _bilgi_paneli_ciz(self) -> None:
         """Sağ üstteki istatistik ve durum bilgi panelini çizer."""
         pygame.draw.rect(self.ekran, RENK_PANEL, BILGI_ALAN, border_radius=10)
         pygame.draw.rect(self.ekran, RENK_PANEL_KENAR, BILGI_ALAN, width=1, border_radius=10)
 
-        baslik = self.font_baslik.render("Labirent ve Fare (Q-Learning)", True, RENK_METIN)
-        self.ekran.blit(baslik, (BILGI_ALAN.x + 16, BILGI_ALAN.y + 12))
+        # Panel başlığı ve sağa yaslı sabit "Ana Menü" düğmesi
+        baslik = self.font_baslik.render("Labirent ve Fare", True, RENK_METIN)
+        maks_baslik_w = ANA_MENU_DUGME.x - (BILGI_ALAN.x + 16) - 10
+        if baslik.get_width() > maks_baslik_w:
+            baslik = self.font_alt_baslik.render("Labirent ve Fare", True, RENK_METIN)
+        self.ekran.blit(
+            baslik,
+            (BILGI_ALAN.x + 16, ANA_MENU_DUGME.centery - baslik.get_height() // 2),
+        )
+
+        fare_pos = pygame.mouse.get_pos()
+        self._dugme_ciz(
+            ANA_MENU_DUGME,
+            "Ana Menü",
+            RENK_MAVI,
+            self.font_kucuk_kalin,
+            secili=False,
+            uzerinde=ANA_MENU_DUGME.collidepoint(fare_pos),
+            kose_yaricapi=6,
+            sol_serit=False,
+            secim_oku=False,
+        )
 
         # Mod etiketi
         if self.mod == "elle":
-            mod_metin, mod_renk = "Mod: Elle Oyun (Ok Tuşları)", RENK_TURUNCU
+            if self.sonuc_bekleniyor:
+                mod_metin, mod_renk = "Mod: Kendin Oyna (Peynir Bulundu)", RENK_YESIL
+            else:
+                mod_metin, mod_renk = "Mod: Kendin Oyna (Yön / WASD)", RENK_TURUNCU
         elif self.mod == "gosterim":
-            mod_metin = "Mod: Öğrenilmiş Yol (Bitti)" if self.duraklatildi else "Mod: Öğrenilmiş Yol"
-            mod_renk = RENK_ALTIN
+            if self.sonuc_bekleniyor:
+                mod_metin, mod_renk = "Mod: Öğrenilmiş Yol (Peynir Bulundu)", RENK_YESIL
+            elif self.duraklatildi:
+                mod_metin, mod_renk = "Mod: Öğrenilmiş Yol (Bitti)", RENK_ALTIN
+            else:
+                mod_metin, mod_renk = "Mod: Öğrenilmiş Yol", RENK_ALTIN
+        elif self.sonuc_bekleniyor:
+            mod_metin, mod_renk = "Mod: Eğitim (Peynir Bulundu)", RENK_YESIL
         elif self.duraklatildi:
             mod_metin, mod_renk = "Mod: Eğitim (Duraklatıldı)", RENK_TURUNCU
         else:
@@ -680,21 +1149,48 @@ class LabirentOyunu:
         mod_yazi = self.font_alt_baslik.render(mod_metin, True, mod_renk)
         self.ekran.blit(mod_yazi, (etiket_kutu.x + 10, etiket_kutu.y + 4))
 
-        son_adim_str = f"{self.son_bolum_adimi} adım" if self.son_bolum_adimi is not None else "—"
-        son_odul_str = f"{self.son_bolum_odulu:+.0f}" if self.son_bolum_odulu is not None else "—"
         en_kisa_str = f"{self.en_kisa_yol} adım" if self.en_kisa_yol > 0 else "Yok"
 
-        satirlar = [
-            ("Labirent:", self.labirent.ad),
-            ("Bölüm no:", str(self.bolum_no)),
-            ("Bu bölüm adımı:", f"{self.labirent.adim_sayisi} / {self.labirent.maks_adim}"),
-            ("Son bölüm adımı:", son_adim_str),
-            ("En kısa yol (BFS):", en_kisa_str),
-            ("Epsilon (ε):", f"{self.ajan.epsilon:.3f}"),
-            ("Toplam ödül:", f"{self.bu_bolum_odulu:+.0f}  (Son: {son_odul_str})"),
-            ("Animasyon hızı:", f"{self.adim_hizi} adım/sn"),
-            ("Isı haritası (H):", "Açık" if self.isi_haritasi_acik else "Kapalı"),
-        ]
+        if self.mod == "elle":
+            en_iyi = self.elle_en_iyi_skor
+            if en_iyi is None:
+                en_iyi_str = "—"
+            elif self.en_kisa_yol > 0 and en_iyi == self.en_kisa_yol:
+                en_iyi_str = f"{en_iyi} adım (En kısa!)"
+            else:
+                en_iyi_str = f"{en_iyi} adım"
+
+            if self.sonuc_bekleniyor:
+                durum_str = "Peynir bulundu!"
+            elif self.elle_bitti:
+                durum_str = "Tamamlandı (R / Enter)"
+            else:
+                durum_str = "Oynanıyor"
+            satirlar = [
+                ("Labirent:", self.labirent.ad),
+                ("Durum:", durum_str),
+                ("Adım sayısı:", f"{self.labirent.adim_sayisi} / {self.labirent.maks_adim}"),
+                ("En kısa yol:", en_kisa_str),
+                ("En iyi skorun:", en_iyi_str),
+                ("Toplam ödül:", f"{self.bu_bolum_odulu:+.0f}"),
+                ("Kontrol:", "Ok tuşları / WASD"),
+                ("Yeniden başla:", "R veya Enter"),
+                ("Ana menü:", "Esc"),
+            ]
+        else:
+            son_adim_str = f"{self.son_bolum_adimi} adım" if self.son_bolum_adimi is not None else "—"
+            son_odul_str = f"{self.son_bolum_odulu:+.0f}" if self.son_bolum_odulu is not None else "—"
+            satirlar = [
+                ("Labirent:", self.labirent.ad),
+                ("Bölüm no:", str(self.bolum_no)),
+                ("Bu bölüm adımı:", f"{self.labirent.adim_sayisi} / {self.labirent.maks_adim}"),
+                ("Son bölüm adımı:", son_adim_str),
+                ("En kısa yol (BFS):", en_kisa_str),
+                ("Epsilon (ε):", f"{self.ajan.epsilon:.3f}"),
+                ("Toplam ödül:", f"{self.bu_bolum_odulu:+.0f}  (Son: {son_odul_str})"),
+                ("Animasyon hızı:", f"{self.adim_hizi} adım/sn"),
+                ("Isı haritası (H):", "Açık" if self.isi_haritasi_acik else "Kapalı"),
+            ]
 
         y = BILGI_ALAN.y + 84
         for etiket, deger in satirlar:
@@ -805,14 +1301,31 @@ class LabirentOyunu:
         pygame.draw.rect(self.ekran, RENK_PANEL, KONTROL_ALAN, border_radius=10)
         pygame.draw.rect(self.ekran, RENK_PANEL_KENAR, KONTROL_ALAN, width=1, border_radius=10)
 
-        satir_1 = (
-            "Boşluk: Duraklat/Sürdür   |   +/−: Hız   |   E: 500 Bölüm Hızlı Eğit   |   "
-            "G: Öğrenilmiş Yol   |   M: Elle Oyna (Ok Tuşları)"
-        )
-        satir_2 = (
-            "H: Isı Haritası   |   1/2: Hazır Labirent   |   N: Rastgele Labirent   |   "
-            "S/L: Kaydet/Yükle   |   R: Sıfırla   |   Esc: Çıkış"
-        )
+        if self.sonuc_bekleniyor:
+            satir_1 = (
+                "Enter / Boşluk: Baştan Başla   |   Sol/Sağ: Düğme Seç   |   "
+                "E: 500 Bölüm Hızlı Eğit   |   G: Öğrenilmiş Yol"
+            )
+            satir_2 = (
+                "H: Isı Haritası   |   N: Yeni Labirent   |   Esc: Ana Menü"
+            )
+        elif self.mod == "elle":
+            satir_1 = (
+                "Ok Tuşları / WASD: Hareket   |   R / Enter: Yeniden Başla   |   "
+                "M: Eğitim Modu   |   G: Öğrenilmiş Yol"
+            )
+            satir_2 = (
+                "N: Yeni Labirent   |   H: Isı Haritası   |   Esc: Ana Menü"
+            )
+        else:
+            satir_1 = (
+                "Boşluk: Duraklat/Sürdür   |   +/−: Hız   |   E: 500 Bölüm Hızlı Eğit   |   "
+                "G: Öğrenilmiş Yol   |   M: Elle Oyna (Ok Tuşları)"
+            )
+            satir_2 = (
+                "H: Isı Haritası   |   N: Yeni Labirent   |   "
+                "S/L: Kaydet/Yükle   |   R: Sıfırla   |   Esc: Ana Menü"
+            )
         y1 = self.font_normal.render(satir_1, True, RENK_METIN)
         y2 = self.font_normal.render(satir_2, True, RENK_METIN_SOLUK)
         self.ekran.blit(y1, (KONTROL_ALAN.centerx - y1.get_width() // 2, KONTROL_ALAN.y + 13))
@@ -827,10 +1340,13 @@ class LabirentOyunu:
                 self._guncelle(dt)
 
                 self.ekran.fill(RENK_ARKAPLAN)
-                self._labirenti_ciz()
-                self._bilgi_paneli_ciz()
-                self._ogrenme_egrisi_ciz()
-                self._kontrol_cubugu_ciz()
+                if self.mod == "menu":
+                    self._menu_ciz()
+                else:
+                    self._labirenti_ciz()
+                    self._bilgi_paneli_ciz()
+                    self._ogrenme_egrisi_ciz()
+                    self._kontrol_cubugu_ciz()
 
                 pygame.display.flip()
         finally:

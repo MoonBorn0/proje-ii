@@ -1,44 +1,25 @@
 """Labirent ve Fare — komut satırı Q-learning eğitim betiği.
 
 Örnek kullanımlar:
-    python egit.py --labirent 1 --bolum 1000 --tohum 42
-    python egit.py --labirent 2 --bolum 1500 --tohum 42
-    python egit.py --labirent rastgele --bolum 1000 --tohum 42
+    python egit.py --bolum 1000 --tohum 42
+    python egit.py --genislik 21 --yukseklik 15
 """
 
 from __future__ import annotations
 
 import argparse
 from pathlib import Path
+import secrets
 import sys
 
 KLASOR = Path(__file__).resolve().parent
 if str(KLASOR) not in sys.path:
     sys.path.insert(0, str(KLASOR))
 
-import matplotlib
-matplotlib.use("Agg")
-import matplotlib.pyplot as plt
 import numpy as np
 
 from ajan import QAjan, egit, ogrenilen_yol
 from labirent import Labirent
-
-
-def labirent_olustur(secim: str, tohum: int, genislik: int, yukseklik: int) -> Labirent:
-    """Komut satırı argümanına göre hazır veya rastgele labirent döndürür."""
-    secim_kucuk = secim.strip().lower()
-    if secim_kucuk == "rastgele":
-        return Labirent.rastgele(
-            genislik=genislik,
-            yukseklik=yukseklik,
-            tohum=tohum,
-            kapan_sayisi=2,
-            ad=f"Rastgele Labirent ({genislik}x{yukseklik}, tohum={tohum})",
-        )
-    if secim_kucuk in ("1", "2"):
-        return Labirent.hazir(int(secim_kucuk))
-    raise ValueError(f"Desteklenmeyen labirent seçeneği: {secim!r}. '1', '2' veya 'rastgele' kullanın.")
 
 
 def grafik_kaydet(
@@ -48,6 +29,11 @@ def grafik_kaydet(
     cikti_yolu: Path,
 ) -> None:
     """Bölüm-adım sayısını ve hareketli ortalamayı matplotlib ile PNG olarak kaydeder."""
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
     bolumler = np.arange(1, len(adimlar) + 1)
     adim_dizi = np.asarray(adimlar, dtype=np.float64)
 
@@ -90,12 +76,6 @@ def argumanlari_coz(argv: list[str] | None = None) -> argparse.Namespace:
         description="Labirent ve Fare Q-learning ajanını komut satırından eğitir."
     )
     parser.add_argument(
-        "--labirent",
-        default="1",
-        choices=("1", "2", "rastgele"),
-        help="Kullanılacak labirent: '1', '2' veya 'rastgele' (varsayılan: 1).",
-    )
-    parser.add_argument(
         "--bolum",
         type=int,
         default=1000,
@@ -104,20 +84,20 @@ def argumanlari_coz(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument(
         "--tohum",
         type=int,
-        default=42,
-        help="Tekrar üretilebilirlik için rastgelelik tohumu (varsayılan: 42).",
+        default=None,
+        help="Tekrar üretilebilirlik için rastgelelik tohumu (varsayılan: rastgele).",
     )
     parser.add_argument(
         "--genislik",
         type=int,
-        default=11,
-        help="Rastgele labirent genişliği (varsayılan: 11).",
+        default=15,
+        help="Rastgele labirent genişliği (tek sayı, varsayılan: 15).",
     )
     parser.add_argument(
         "--yukseklik",
         type=int,
         default=11,
-        help="Rastgele labirent yüksekliği (varsayılan: 11).",
+        help="Rastgele labirent yüksekliği (tek sayı, varsayılan: 11).",
     )
     return parser.parse_args(argv)
 
@@ -127,7 +107,9 @@ def main(argv: list[str] | None = None) -> None:
     if args.bolum <= 0:
         raise ValueError("--bolum pozitif bir tam sayı olmalıdır.")
 
-    labirent = labirent_olustur(args.labirent, args.tohum, args.genislik, args.yukseklik)
+    if args.tohum is None:
+        args.tohum = secrets.randbits(32)
+    labirent = Labirent.rastgele(args.genislik, args.yukseklik, tohum=args.tohum)
     en_kisa = labirent.en_kisa_yol_uzunlugu()
     ajan = QAjan(labirent.satir_sayisi, labirent.sutun_sayisi, tohum=args.tohum)
 
@@ -146,7 +128,7 @@ def main(argv: list[str] | None = None) -> None:
 
     while kalan > 0:
         parca = min(rapor_araligi, kalan)
-        adimlar, oduller = egit(labirent, ajan, parca)
+        adimlar, oduller, tekrarlar = egit(labirent, ajan, parca, tekrarlari_dondur=True)
         tum_adimlar.extend(adimlar)
         tum_oduller.extend(oduller)
         tamamlanan += parca
@@ -157,7 +139,8 @@ def main(argv: list[str] | None = None) -> None:
         print(
             f"Bölüm {tamamlanan:4d}/{args.bolum} | "
             f"Son {parca:3d} bölüm ort. adım: {ort_adim:6.2f} | "
-            f"Ort. ödül: {ort_odul:7.2f} | ε = {ajan.epsilon:.3f}"
+            f"Ort. ödül: {ort_odul:7.2f} | ort. tekrar ziyaret: {np.mean(tekrarlar):6.2f} | "
+            f"ε = {ajan.epsilon:.3f}"
         )
 
     print("-" * 72)
