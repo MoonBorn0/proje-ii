@@ -1,7 +1,7 @@
 # Görüntü Doğrulama ve Yaş Tahmini
 
 Proje II: kullanıcı bir görüntü yükler, uygulama tek ekranda şunları gösterir: format kontrolü, klasik ve yapay zekâ ile sahtecilik tespiti, AI etiketi, kişi sayısı ve yaş tahmini.
-Teslim: **17 Aralık Perşembe**, kod dondurma: **16 Aralık akşamı**.
+Teslim: **24 Aralık Perşembe**, kod dondurma: **23 Aralık akşamı**.
 
 ## Kurulum
 
@@ -20,7 +20,7 @@ streamlit run app/main.py
 - Uygulama tarayıcıda `http://localhost:8501` adresinde açılır.
 - `Activate.ps1` "betik çalıştırma devre dışı" hatası verirse: `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`
 
-**Sıfırdan kurulum denemesi (16 Aralık öncesi):** repo boş bir klasöre klonlandı ve yukarıdaki adımlarla kuruldu. Ardından ağ bağlantısı kesilmiş hâlde uygulama açıldı; 5 örnek görüntüde altı analizin hepsi sonuç verdi ve hiç hata çıkmadı.
+**Sıfırdan kurulum denemesi (8 Aralık):** repo boş bir klasöre klonlandı ve yukarıdaki adımlarla kuruldu. Ardından ağ bağlantısı kesilmiş hâlde uygulama açıldı; 5 örnek görüntüde altı analizin hepsi sonuç verdi ve hiç hata çıkmadı.
 
 ## Mimari notları
 
