@@ -63,8 +63,8 @@ Python, Streamlit (arayüz), OpenCV ve Pillow (görüntü işleme), PyTorch (US3
 
 | Kalem | Tarih |
 |---|---|
-| Kod dondurma | 16 Aralık 2026 |
-| Teslim ve kabul testi (yüz yüze) | 17 Aralık 2026 Perşembe |
+| Kod dondurma | 23 Aralık 2026 |
+| Teslim ve kabul testi (yüz yüze) | 24 Aralık 2026 Perşembe (bir hafta ertelendi) |
 
 **Teslim edilecekler:** kaynak kod (GitHub reposu), çalışan uygulama, bu şartname, STD test dökümanı, white-box testler, SonarQube ekran çıktısı, görev panosu ekran görüntüsü, ek uygulamalar ve ek dosyaları.
 
