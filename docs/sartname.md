@@ -25,7 +25,7 @@ Yüklenici, kullanıcının yüklediği bir görüntü üzerinde sahtecilik tesp
 - Dosya yapısında AI etiketi kontrolü (US4)
 - Görüntüdeki kişi sayısının tespiti (US5)
 - Görüntüdeki kişilerin yaş tahmini (US6)
-- Ek uygulamalar: Snake Game test case'leri, Amiral Battı (socket), Labirent ve Fare (RL), Test Bird giriş testi
+- Ek uygulamalar: Snake Game test case'leri, Amiral Battı (socket), Labirent ve Fare (RL), Test Bird giriş testi (onay: `docs/testbirds_onay.png`)
 - Belgeler: bu şartname, STD test dökümanı, SonarQube raporu, görev panosu
 
 **Kapsam dışında:**
