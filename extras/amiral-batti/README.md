@@ -80,6 +80,8 @@ Alan sonuçları soldan sağa, satır satır sıralanır ve `|` ile ayrılır. `
 
 ## Testler
 
+LAN modu için 3 test case (oda kurma/katılma, isabet ve sıra değişimi, bağlantı kopması), adımları ve ekran görüntüleriyle: [TEST_CASES.md](TEST_CASES.md) — 3 PASS.
+
 Depo kökünden, pytest kurulu sanal ortamla çalıştır:
 
 ```powershell
