@@ -5,3 +5,10 @@ toolbarMode = "viewer"
 [server]
 # core/loader.py ile aynı sınır (MAX_BYTES)
 maxUploadSize = 50
+
+[theme]
+base = "dark"
+primaryColor = "#F4AF54"
+backgroundColor = "#18191B"
+secondaryBackgroundColor = "#252629"
+textColor = "#F8FAFC"
