@@ -24,7 +24,10 @@ streamlit run app/main.py
 
 ## Mimari notları
 
-- **Arayüz** (`app/main.py`) her modülün `AnalysisResult` çıktısını aynı şekilde gösterir; yeni modül için arayüze bir şey eklemek gerekmez.
+- **Giriş noktası** (`app/main.py`) ekran akışını, ilerleme göstergesini ve yükleme hatalarını yönetir.
+- **Ekranlar** (`app/views/`) dosya seçimini ve analiz sonuçlarını düzenler.
+- **Bileşenler** (`app/components/`) başlığı, yükleyiciyi, özeti, model skorlarını, ayrıntıları ve ELA görüntüleyicisini içerir. Stil dosyası `app/styles/theme.css` içindedir.
+- **Analiz servisi** (`app/services/analysis_service.py`) dosyayı doğrular, kayıtlı modülleri sırayla çağırır ve sonuçları önbelleğe alır. Yeni bir analizin ekranda gösterimi için `app/views/results.py` güncellenir.
 - **Kayıt** (`core/registry.py`) tüm modülleri baştan listeliyor; hazır olmayan modül "henüz hazır değil" yazar, hata veren modül programı çökertmez.
 - **Model ağırlıkları** her modülün kendi kodunda indirilir. `models/` klasörü git'e girmez.
 - **White-box testler** her modülün kendi `tests/test_<modul>.py` dosyasında.
@@ -51,3 +54,16 @@ Modeli `functools.lru_cache` ile bir kez yükleyin (Singleton).
 4. `git push -u origin feat/us2-orb`, sonra GitHub'da Pull Request aç, açıklamaya `Closes #<issue no>` yaz.
 5. Bir kişi onaylayınca merge et (Squash and merge). `main`e doğrudan push kapalı.
 6. `git switch main && git pull` ile güncelle, sıradaki işe geç.
+
+## VeriLens arayüzü
+
+Bir dosya yükleyin veya beş örnekten birini seçin. Genel bakışta model
+olasılıkları, kopyala-taşı sonucu, AI etiketi, kişi ve yüz sayıları gösterilir.
+Başka bir fotoğrafa geçmek için **Yeni analiz** düğmesini kullanın.
+
+**ELA ısı haritası** sekmesinde renkli harita, orijinal üzerine bindirme ve
+ham ELA görünümü bulunur. Hassasiyet, palet ve opaklık yalnızca gösterimi
+değiştirir. JPEG kalite 90 ile hesaplanan ve görüntü başına normalize edilen
+farklar, uzun kenarı en fazla 1600 piksel olan önizlemede gösterilir.
+Yüksek fark tek başına sahtecilik kanıtı değildir. Farklı görüntülerin
+renklerini mutlak bir ölçüm gibi karşılaştırmayın.
