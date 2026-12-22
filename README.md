@@ -51,3 +51,5 @@ Modeli `functools.lru_cache` ile bir kez yükleyin (Singleton).
 4. `git push -u origin feat/us2-orb`, sonra GitHub'da Pull Request aç, açıklamaya `Closes #<issue no>` yaz.
 5. Bir kişi onaylayınca merge et (Squash and merge). `main`e doğrudan push kapalı.
 6. `git switch main && git pull` ile güncelle, sıradaki işe geç.
+
+[İsteğe bağlı VeriLens özellikleri ve ELA kullanım kılavuzu](docs/verilens.md)
