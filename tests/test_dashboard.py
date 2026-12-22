@@ -49,3 +49,19 @@ def test_service_reports_each_module_in_order(monkeypatch):
     assert image.name == path.name
     assert list(results) == modules
     assert events == [(i, len(modules), module) for i, module in enumerate(modules)]
+
+
+def test_temporary_failure_is_not_cached(monkeypatch):
+    from app.services import analysis_service as service
+
+    path = Path(__file__).parents[1] / "app/samples/temiz_foto.jpg"
+    failure = AnalysisResult("Test", "Geçici hata", level="error")
+    success = AnalysisResult("Test", "Hazır", level="ok")
+    run = Mock(side_effect=[failure, success])
+    monkeypatch.setattr(registry, "ANALYSES", [("test.retry", "Test")])
+    monkeypatch.setattr(registry, "run", run)
+    service.analyze_cached.clear()
+    for level in ("error", "ok", "ok"):
+        _, results = service.analyze(path.read_bytes(), path.name, lambda *_: None)
+        assert results["test.retry"].level == level
+    assert run.call_count == 2
