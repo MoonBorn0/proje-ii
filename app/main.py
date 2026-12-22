@@ -174,7 +174,14 @@ for tab, (module, result) in zip(tabs, results):
         LEVEL.get(result.level, LEVEL["info"])[3](md(result.verdict))
         if result.score is not None and result.level == "warn":
             st.progress(min(max(result.score, 0.0), 1.0), text=f"Şüphe gücü: {result.score:.0%}")
-        if result.overlay is not None:
+        if module == "core.forgery_ai":
+            from app.components.heatmap_viewer import preview, viewer
+
+            st.subheader("ELA ısı haritası")
+            if image.format != "JPEG":
+                st.warning("JPEG dışındaki görüntülerde sıkıştırma farkları yanıltıcı olabilir.")
+            viewer(*preview(image, result.overlay))
+        elif result.overlay is not None:
             o1, o2 = st.columns(2)
             o1.image(image.pil, caption="Orijinal", width="stretch")
             o2.image(result.overlay, channels="BGR", caption=OVERLAY_CAPTION.get(module, "Sonuç"), width="stretch")
