@@ -4,10 +4,29 @@ from app.components.details import LEVEL, md, show_details
 from app.components.model_scores import scores
 
 
+def age_summary(age):
+    faces = age.details.get("kişiler", [])
+    st.subheader("Yaş tahmini")
+    if age.level == "error":
+        st.error(md(age.verdict))
+    elif not faces:
+        st.caption("Yüz bulunamadığı için yaş tahmin edilemedi." if
+                   age.details.get("yüz_sayısı") == 0 else md(age.verdict))
+    else:
+        for i in range(0, len(faces), 2):
+            for col, face in zip(st.columns(min(2, len(faces))), faces[i:i + 2]):
+                label = f"Yüz {face['no']}" if len(faces) > 1 else "Tahmini yaş"
+                col.metric(label, f"≈ {face['tahmini_yaş']} yaş")
+                probability = f"{face['aralık_olasılığı'] * 100:.1f}".replace(".", ",")
+                col.caption(f"{face['aralık']} yaş aralığı olasılığı · %{probability}")
+
+
 def summary(image, classic, ai, meta, people, age):
     left, right = st.columns([3, 2])
     left.image(image.pil, width="stretch")
     with right:
+        age_summary(age)
+        st.divider()
         st.subheader("Bulgular")
         for title, result, field in [
             ("Kopyala-taşı", classic, None), ("AI etiketi", meta, None),
@@ -28,8 +47,6 @@ def summary(image, classic, ai, meta, people, age):
             show_details(ai.details)
     with left:
         st.caption("Orijinal görüntü")
-        for result in (classic, meta, people, age):
+        for result in (classic, meta, people):
             if result.level == "error":
                 st.error(md(result.verdict))
-        if age.details.get("kişiler"):
-            st.write(md(age.verdict))
