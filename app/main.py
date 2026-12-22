@@ -158,6 +158,11 @@ with left:
     st.badge("US1 · Format desteklendi", color="green", icon=":material/check_circle:")
 
 with right:
+    from app.components.age_summary import age_summary
+
+    if age := dict(results).get("core.age"):
+        age_summary(age)
+        st.divider()
     st.subheader("Özet")
     for module, result in results:
         label, color, icon, _ = LEVEL.get(result.level, LEVEL["info"])
