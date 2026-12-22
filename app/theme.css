@@ -1,0 +1,13 @@
+.stMainBlockContainer {max-width:1240px;padding:3.5rem 4% 3rem}
+.brand {display:flex;align-items:center;gap:10px;font-size:1.15rem;font-weight:700;letter-spacing:-.04em;border-bottom:1px solid #424446;padding-bottom:14px;margin-bottom:12px}
+.brand svg {width:28px;color:#f4af54}
+.brand small {font:500 .72rem monospace;letter-spacing:.1em;color:#b5b6b8;margin-left:10px}
+.stMain h1 {font-size:clamp(1.8rem,3vw,2.5rem);letter-spacing:-.04em}
+.stMain h3 {font-size:1.14rem;letter-spacing:-.02em}
+[data-testid=stFileUploaderDropzone] {min-height:112px;border:1px dashed #818589;border-radius:4px}
+[data-testid=stImage] img {border-radius:3px}
+.st-key-samples [data-testid=stImage] img {aspect-ratio:1.65;object-fit:cover}
+.st-key-samples button {border:0;border-bottom:1px solid #494a4c;background:transparent;justify-content:flex-start;padding:0 4px;border-radius:0}
+.st-key-samples button:hover {color:#f4af54;border-color:currentColor}
+.st-key-samples [data-testid=stVerticalBlock] {gap:4px}
+@media(max-width:640px){.brand small{display:none}}
