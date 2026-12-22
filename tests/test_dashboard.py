@@ -21,3 +21,31 @@ def test_sample_controls_and_reset(monkeypatch):
     assert not app.slider
     app.button[0].click().run()
     assert not app.exception and not app.tabs and len(app.button) == 5
+
+
+def test_invalid_upload_can_be_reset():
+    from io import BytesIO
+
+    app = AppTest.from_file(str(Path(__file__).parents[1] / "app/main.py"))
+    invalid = BytesIO(b"not a photo")
+    invalid.name = "broken.jpg"
+    app.session_state["active_file"] = invalid
+    app.run()
+    assert app.error and not app.exception and not app.tabs
+    app.button[0].click().run()
+    assert not app.error and not app.exception and len(app.button) == 5
+
+
+def test_service_reports_each_module_in_order(monkeypatch):
+    from app.services import analysis_service
+
+    path = Path(__file__).parents[1] / "app/samples/temiz_foto.jpg"
+    result = AnalysisResult("Test", "Test")
+    monkeypatch.setattr(analysis_service, "analyze_cached", Mock(return_value=result))
+    events = []
+    image, results = analysis_service.analyze(
+        path.read_bytes(), path.name, lambda *event: events.append(event))
+    modules = [module for module, _ in registry.ANALYSES]
+    assert image.name == path.name
+    assert list(results) == modules
+    assert events == [(i, len(modules), module) for i, module in enumerate(modules)]
