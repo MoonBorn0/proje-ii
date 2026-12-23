@@ -179,4 +179,7 @@ for tab, (module, result) in zip(tabs, results):
             o1.image(image.pil, caption="Orijinal", width="stretch")
             o2.image(result.overlay, channels="BGR", caption=OVERLAY_CAPTION.get(module, "Sonuç"), width="stretch")
         if result.details:
-            show_details(result.details)
+            from app.probability import probability_rows
+
+            details = probability_rows(result.details) if module == "core.forgery_ai" else result.details
+            show_details(details)

@@ -141,9 +141,9 @@ def analyze(image: LoadedImage) -> AnalysisResult:
     else:
         verdict, level = "Sahtecilik izi bulunmadı", "ok"
     details = {
-        "ELA-CNN sahte olasılığı": round(probs["cnn"], 3),
-        "ELA-EfficientNet-B0 sahte olasılığı": round(probs["effnet"], 3),
-        "ortalama": round(avg, 3),
+        "ELA-CNN sahte olasılığı": probs["cnn"],
+        "ELA-EfficientNet-B0 sahte olasılığı": probs["effnet"],
+        "ortalama": avg,
         "test sonuçları (CASIA 2.0)": meta.get("test", {}),
     }
     if level == "info":
