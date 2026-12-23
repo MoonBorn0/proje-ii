@@ -1,9 +1,9 @@
 # STD - Yazılım Test Dökümanı
 
-**Son güncelleme:** 8 Aralık 2026  
-**Test Ortamı:** Windows 11, Python 3.14.4, Streamlit 1.68.0 (`streamlit run app/main.py`), pytest 9.2.0
+**Son güncelleme:** 23 Aralık 2026
+**Test Ortamı:** Windows 11, Python 3.13 veya 3.14, pytest (`pytest -q`)
 
-Kara kutu test case'leri uygulama kullanılarak yürütülmüştür; "Gerçekleşen" sütunu son çalıştırmanın çıktısıdır. White-box birim testleri `tests/` altındadır ve aşağıda listelenmiştir.
+Kara kutu test case'leri uygulama kullanılarak yürütülmüştür; "Gerçekleşen" sütunu kayıtlı uygulama denemesinin çıktısıdır. White-box birim testleri `tests/` altındadır. Otomatik testleri çalıştırmak için depo kökünde `pytest -q` komutunu kullanın. Model ağırlığı veya internet gerektiren testler bulunduğunda test çıktısındaki atlanan testleri ayrıca kontrol edin.
 
 ## Kara Kutu (Black-Box) Test Case'leri
 
@@ -27,7 +27,7 @@ Kara kutu test case'leri uygulama kullanılarak yürütülmüştür; "Gerçekle�
 
 ## White-box Testler (`pytest`)
 
-`pytest -v` çalıştırma sonucu: **54 passed, 0 skipped, 0 failed**.
+Testler birim testleri, hata durumları ve bazı örnek görüntü/model kontrollerini kapsar. Sayım her kod değişikliğinde değişebileceğinden sabit toplam yerine aşağıdaki test grupları güncel kapsamı gösterir.
 
 | Test | Dosya | Durum |
 |----|----|----|
@@ -37,5 +37,14 @@ Kara kutu test case'leri uygulama kullanılarak yürütülmüştür; "Gerçekle�
 | `test_clean_sample_photo_has_no_ai_tag`, `test_stable_diffusion_sample_png_detected`, `test_comfyui_sample_png_detected`, `test_xmp_and_c2pa_sample_jpg_detected`, `test_exif_software_known_ai_generator`, `test_xmp_digital_source_type_trained_algorithmic_media`, `test_c2pa_signature_without_other_tags`, `test_png_ztxt_and_itxt_compressed_chunks`, `test_jpeg_comment_ai_generator`, `test_corrupt_ztxt_and_minimal_png_do_not_crash` | `tests/test_metadata.py` | PASS (10 test) |
 | `test_ela_array_matches_training_input`, `test_two_models_give_probabilities`, `test_verdict_follows_both_models` (3 durum: ikisi sahte, ikisi gerçek, çelişki → Kararsız), `test_non_jpeg_is_flagged_as_unreliable`, `test_missing_models_without_internet_does_not_crash`, `test_models_downloaded_from_release` | `tests/test_forgery_ai.py` | PASS (8 test) |
 | `test_known_photos_person_count` (bus.jpg → 4, zidane.jpg → 2), `test_overlay_same_size_as_input`, `test_no_people_returns_zero_without_overlay`, `test_tiny_image_does_not_crash` | `tests/test_people.py` | PASS (5 test) |
-| `test_two_adults_get_adult_ages`, `test_only_visible_faces_are_counted`, `test_no_face_message_and_no_crash`, `test_tiny_image_does_not_crash`, `test_age_model_uses_local_copy_first` | `tests/test_age.py` | PASS (5 test) |
+| `test_no_face_message_and_no_crash`, `test_tiny_image_does_not_crash`, `test_age_model_uses_local_copy_first`, `test_estimate_ages_uses_probability_weighted_age`, `test_estimate_ages_maps_oldest_bucket_to_turkish`, `test_model_integration_cases`, `test_model_integration_detects_visible_faces` | `tests/test_age.py` | `pytest -q tests/test_age.py` |
+| `test_unfinished_module_returns_friendly_result`, `test_import_error_becomes_error_result` | `tests/test_registry.py` | `pytest -q tests/test_registry.py` |
 | `test_all_steps_ok_returns_zero`, `test_failed_step_does_not_stop_others` | `tests/test_modelleri_indir.py` | PASS (2 test) |
+
+### Yaş tahmini doğruluk kontrolleri
+
+`tests/test_age.py` içinde model olmadan çalışan testler yaş aralığı olasılığının seçimini, olasılık ağırlıklı yaş hesabını ve `70+` Türkçe aralık gösterimini denetler. Gerçek yüz görselleriyle yapılan testler YuNet ve yaş modelini kullanır; gerekli paket/model dosyaları yoksa pytest bu testleri atlayabilir veya ilk kullanımda model indirmeye çalışabilir. Bu kontroller örnek görüntülerde beklenen sonucu sınar; geniş bir yaş grubu veri kümesinde ölçülmüş genel doğruluk oranı anlamına gelmez.
+
+### SonarQube incelemesi
+
+SonarQube kaynak incelemesinde `app/` ve `core/` kaynak, `tests/` test klasörü olarak seçilmelidir. Model ağırlıkları, örnek veriler ve `extras/` altındaki bağımsız projeler ana uygulama kapsamı dışında tutulmalıdır. Tarama öncesi `pytest -q` çalıştırıp hata ve atlanan testleri inceleyin. `docs/sonarqube.png` kayıtlı analiz ekran görüntüsüdür; yeni tarama yapıldığında ekran görüntüsü ve tarih birlikte güncellenmelidir. SonarQube ekranında bulgu sayıları ve test kapsamı görünür; rapor, yaş tahmininin genel doğruluk ölçümü olarak yorumlanmamalıdır.

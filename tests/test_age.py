@@ -6,6 +6,8 @@ import numpy as np
 import pytest
 from PIL import Image
 
+pytest.importorskip("cv2")
+
 from core.age import TITLE, analyze, detect_faces, estimate_ages  # noqa: E402
 from core.loader import load_image  # noqa: E402
 
@@ -64,7 +66,7 @@ def test_age_model_uses_local_copy_first(monkeypatch):
 
 
 def test_estimate_ages_uses_probability_weighted_age(monkeypatch):
-    import torch
+    torch = pytest.importorskip("torch")
     import core.age as age
 
     class Model:
@@ -82,7 +84,7 @@ def test_estimate_ages_uses_probability_weighted_age(monkeypatch):
 
 
 def test_estimate_ages_maps_oldest_bucket_to_turkish(monkeypatch):
-    import torch
+    torch = pytest.importorskip("torch")
     import core.age as age
 
     class Model:

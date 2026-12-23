@@ -1,7 +1,7 @@
 # Yazılım Şartnamesi (Sözleşme ve Ekler)
 
 **Proje:** Görüntü İşleme ile Yaş Tahmini ve Görsel Doğrulama
-**Sürüm:** 1.0 (taslak) · **Tarih:** 3 Aralık 2026
+**Sürüm:** 1.1 (test ve kalite notları eklendi) · **Tarih:** 23 Aralık 2026
 
 ---
 
@@ -42,7 +42,7 @@ Yüklenici, kullanıcının yüklediği bir görüntü üzerinde sahtecilik tesp
 | **FR-3** (US3) | Sistem en az iki yapay zekâ modeliyle sahtecilik olasılığı vermeli. | İki modelin sonucu ayrı ayrı, olasılık değeriyle gösterilir. |
 | **FR-4** (US4) | Sistem dosya yapısında yapay zekâ ile üretildiğini gösteren etiket olup olmadığını incelemeli. | EXIF, XMP, C2PA ve PNG metin alanları taranır; bulunan etiket ve konumu gösterilir. |
 | **FR-5** (US5) | Sistem görüntüdeki kişi sayısını tespit etmeli. | Kişi sayısı yazılır ve her kişi kutu içine alınır. Kişi yoksa 0 gösterilir. |
-| **FR-6** (US6) | Sistem görüntüdeki her kişinin yaşını tahmin etmeli. | Her yüzün üzerine tahmini yaş yazılır. Yüz yoksa çökmeden "yüz bulunamadı" gösterilir. |
+| **FR-6** (US6) | Sistem görüntüdeki her kişinin yaşını tahmin etmeli. | Her bulunan yüz için tahmini yaş ve modelin en olası yaş aralığı gösterilir. Yüz yoksa çökmeden "yüz bulunamadı" gösterilir. Tahmin olasılıksal bir sonuçtur; testlerdeki örnek fotoğraf kontrolleri genel doğruluk garantisi değildir. |
 
 ## 5. Fonksiyonel olmayan gereksinimler
 
@@ -52,7 +52,7 @@ Yüklenici, kullanıcının yüklediği bir görüntü üzerinde sahtecilik tesp
 | **NFR-2 Dosya sınırı** | En fazla 50 MB'lık dosya ve Pillow'un piksel sınırı (yaklaşık 179 megapiksel) kabul edilir. |
 | **NFR-3 Kullanılabilirlik** | Tek ekranlı arayüz: yükle, sonuçları gör. Analiz sürerken yükleniyor göstergesi çıkar. |
 | **NFR-4 Mimari** | Katmanlı mimari: sunum (`app/`) ve iş mantığı (`core/`) ayrıdır. Modeller bir kez yüklenip önbellekte tutulur (Singleton). |
-| **NFR-5 Kalite** | SonarQube analizinde kritik hata bulunmaz; kod tekrarı en aza indirilir. |
+| **NFR-5 Kalite** | `pytest -q` komutuyla otomatik testler çalıştırılır. SonarQube bulguları tarama raporunda incelenir; kritik ve engelleyici bulgu bırakılmaz. Test ve tarama sonuçları `docs/STD.md` içinde açıklanır. |
 | **NFR-6 Taşınabilirlik** | Windows üzerinde Python 3.11+ ile README'deki adımlarla kurulur. Model ağırlıkları önceden indirildikten sonra internet olmadan çalışır. |
 
 ## 6. Teknik altyapı
@@ -87,6 +87,7 @@ Gereksinimlerdeki değişiklikler İşveren ile yazılı olarak (e-posta) kararl
 - **Ek-2:** STD test dökümanı → [STD.md](STD.md)
 - **Ek-3:** Görev panosu → https://github.com/users/MoonBorn0/projects/1 (ekran görüntüsü: `docs/taskboard.png`)
 - **Ek-4:** SonarQube analiz çıktısı → `docs/sonarqube.png`
+- **Ek-5:** White-box test kapsamı ve SonarQube kullanım notları → [STD.md](STD.md)
 
 ## İmzalar
 
