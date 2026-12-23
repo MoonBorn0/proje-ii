@@ -16,7 +16,7 @@ pytest
 streamlit run app/main.py
 ```
 
-- `python modelleri_indir.py` bütün model dosyalarını (yaklaşık 370 MB) `models/` klasörüne indirir. **İnternet varken bir kez** çalıştırın; sonra uygulama ve testler internetsiz çalışır.
+- `python modelleri_indir.py` bütün model dosyalarını `models/` klasörüne indirir. **İnternet varken bir kez** çalıştırın; sonra uygulama ve testler internetsiz çalışır.
 - Uygulama tarayıcıda `http://localhost:8501` adresinde açılır.
 - `Activate.ps1` "betik çalıştırma devre dışı" hatası verirse: `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`
 
@@ -67,3 +67,25 @@ değiştirir. JPEG kalite 90 ile hesaplanan ve görüntü başına normalize edi
 farklar, uzun kenarı en fazla 1600 piksel olan önizlemede gösterilir.
 Yüksek fark tek başına sahtecilik kanıtı değildir. Farklı görüntülerin
 renklerini mutlak bir ölçüm gibi karşılaştırmayın.
+
+## Deneysel AI üretim sinyali (US3)
+
+[NYUAD ViT modeli](https://huggingface.co/NYUAD-ComNets/NYUAD_AI-generated_images_detector/tree/b0a2e665f6e40164436cae6c0c95e7e4386f7684) Apache-2.0 lisanslıdır. İlk indirme için internet ve yaklaşık 345 MB ek alan gerekir. `python modelleri_indir.py` sonrasında ağırlıklar yerel önbellekten okunur. Fotoğraf modele yerel olarak verilir.
+
+ViT, tam RGB görüntüyü ve merkezden alınan 224 × 224 pikseli ayrı değerlendirir. Her görünümde dalle ve sd skorlarının toplamı en az 0,5 ise AI sinyali, ikisinde de düşükse gerçek fotoğraf sinyali gösterilir. Çelişkide sonuç kararsızdır. Kısa kenarı 224 pikselin altındaki dosyalar atlanır. ELA ve metadata sonuçları bağımsızdır.
+
+### Örnek kontrolü
+
+| Dosya | Tam AI skoru | Merkez AI skoru | Sonuç |
+|---|---:|---:|---|
+| Üretilen 25-yas.jpg | %88,34 | %99,65 | AI |
+| Grace Hopper | %6,39 | %4,35 | Gerçek |
+| zidane.jpg | %0,12 | %0,16 | Gerçek |
+| bus.jpg | %99,94 | %0,13 | Kararsız |
+| astronaut | %91,40 | %8,60 | Kararsız |
+| coffee | %32,94 | %45,00 | Gerçek |
+| rocket | %0,19 | %0,12 | Gerçek |
+| camera | %0,13 | %0,31 | Gerçek |
+| chelsea | %97,26 | %99,90 | Yanlış AI alarmı |
+
+Kaynaklar arasında [Matplotlib Grace Hopper](https://github.com/matplotlib/matplotlib/blob/main/lib/matplotlib/mpl-data/sample_data/grace_hopper.jpg), [scikit-image örnekleri](https://github.com/scikit-image/scikit-image/tree/v0.22.0/skimage/data) ve tests/data/us5 bulunur. Bazı örnekler model ve kesit seçimi sırasında kullanıldı. Bu küçük deneme bağımsız bir doğruluk ölçümü değildir. Skorlar görüntünün kaynağını ispatlamaz.

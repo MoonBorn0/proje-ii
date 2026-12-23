@@ -18,6 +18,7 @@ from core.loader import ImageLoadError
 SHORT = {
     "core.forgery_classic": "Klasik sahtecilik",
     "core.forgery_ai": "Yapay zekâ ile sahtecilik",
+    "core.ai_origin": "AI üretimi (ViT)",
     "core.metadata": "AI etiketi",
     "core.people": "Kişi sayısı",
     "core.age": "Yaş",

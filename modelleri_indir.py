@@ -5,10 +5,11 @@ Zaten inmiş dosyaları tekrar indirmez. Sunumdan önce internet varken bir kez 
 """
 import time
 
-from core import age, forgery_ai, people
+from core import age, ai_origin, forgery_ai, people
 
 STEPS = [
     ("US3 · ELA-CNN ve ELA-EfficientNet (GitHub Releases)", forgery_ai._models),
+    ("US3 · AI üretimi (ViT)", ai_origin.load_model),
     ("US5 · YOLOv8n kişi tespiti", people._model),
     ("US6 · YuNet yüz tespiti", age._face_detector),
     ("US6 · ViT yaş modeli (Hugging Face)", age._age_model),
