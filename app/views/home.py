@@ -6,7 +6,7 @@ from app.components.uploader import uploader
 
 SAMPLES = Path(__file__).resolve().parent.parent / "samples"
 SAMPLE_NAMES = {
-    "sokak.jpg": "Sokak (4 kişi)",
+    "sokak.jpg": "Sokak",
     "iki_kisi.jpg": "İki kişi (yaş tahmini)",
     "kopyala_tasi.png": "Kopyala-taşı sahteciliği",
     "ai_uretimi.png": "Yapay zekâ üretimi (etiketli)",
