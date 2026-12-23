@@ -16,14 +16,10 @@ import streamlit as st  # noqa: E402
 from core.loader import SUPPORTED, ImageLoadError, load_image  # noqa: E402
 from core.registry import ANALYSES, run  # noqa: E402
 
-SAMPLES = Path(__file__).resolve().parent / "samples"
-SAMPLE_NAMES = {
-    "sokak.jpg": "Sokak (4 kişi)",
-    "iki_kisi.jpg": "İki kişi (yaş tahmini)",
-    "kopyala_tasi.png": "Kopyala-taşı sahteciliği",
-    "ai_uretimi.png": "Yapay zekâ üretimi (etiketli)",
-    "temiz_foto.jpg": "Temiz fotoğraf",
-}
+from app.probability import percentage
+from app.components.header import header
+from app.views.home import home, reset
+
 SHORT = {
     "core.forgery_classic": "Klasik sahtecilik",
     "core.forgery_ai": "Yapay zekâ ile sahtecilik",
@@ -44,7 +40,7 @@ LEVEL = {  # durum: (rozet metni, renk, simge, kutu fonksiyonu)
     "error": ("Hata", "red", ":material/error:", st.error),
 }
 
-st.set_page_config(page_title="Görüntü Doğrulama", page_icon=":material/image_search:", layout="wide")
+st.set_page_config(page_title="VeriLens · Görüntü Doğrulama", page_icon=":material/image_search:", layout="wide")
 
 
 @st.cache_data(show_spinner=False, max_entries=64)
@@ -104,38 +100,9 @@ def show_details(details: dict):
             st.json(value, expanded=False)
 
 
-# --- kenar çubuğu: görüntü seçimi ---
-with st.sidebar:
-    st.header("Görüntü")
-    uploaded = st.file_uploader(
-        "Dosya yükle", type=sorted({f.lower() for f in SUPPORTED} | {"jpg", "jpeg", "tif"}),
-        help="Desteklenen formatlar: " + ", ".join(sorted(SUPPORTED)),
-    )
-    sample = st.selectbox(
-        "ya da örnek görüntü seç", [None, *SAMPLE_NAMES],
-        format_func=lambda n: "—" if n is None else SAMPLE_NAMES[n], disabled=uploaded is not None,
-        placeholder="Örnek seçin",
-    )
-    st.caption("Yüklenen dosya örnek seçimine göre önceliklidir. "
-               "İlk analiz modeller yüklenirken 10-20 saniye sürebilir.")
-
-st.title("Görüntü doğrulama ve yaş tahmini")
-
-if uploaded is not None:
-    raw, name = uploaded.getvalue(), uploaded.name
-elif sample is not None:
-    raw, name = (SAMPLES / sample).read_bytes(), sample
-else:
-    st.markdown(
-        "Bir görüntü yükleyin ya da soldan örnek seçin. Görüntü şu analizlerden geçer:\n\n"
-        "1. **Format kontrolü:** JPEG, PNG, GIF, BMP, TIFF, WEBP\n"
-        "2. **Klasik sahtecilik tespiti:** SIFT, ORB ve AKAZE ile kopyala-taşı izi\n"
-        "3. **Yapay zekâ ile sahtecilik tespiti:** ELA üzerinde iki derin öğrenme modeli\n"
-        "4. **AI etiketi:** EXIF, XMP, C2PA ve PNG metin alanlarında yapay zekâ izi\n"
-        "5. **Kişi sayısı:** YOLOv8\n"
-        "6. **Yaş tahmini:** yüz tespiti ve ViT yaş modeli"
-    )
-    st.stop()
+actions = header()
+raw, name = home()
+actions.button("Yeni analiz", icon=":material/add:", on_click=reset, width="stretch")
 
 try:
     image = load_image(raw, name)
@@ -161,10 +128,13 @@ with right:
     st.subheader("Özet")
     for module, result in results:
         label, color, icon, _ = LEVEL.get(result.level, LEVEL["info"])
-        with st.container(border=True):
-            a, b = st.columns([1, 4], vertical_alignment="center")
-            a.badge(label, color=color, icon=icon)
-            b.markdown(f"**{md(result.title)}**  \n{md(result.verdict)}")
+        st.badge(SHORT.get(module, result.title), color=color, icon=icon)
+        st.write(md(result.verdict))
+        if module == "core.forgery_ai":
+            for key, score in result.details.items():
+                if key.endswith(" sahte olasılığı"):
+                    st.progress(float(score), text=f"{key.split()[0]} · {percentage(score)}")
+    st.caption("Ayrıntılar için aşağıdaki analiz sekmelerini kullanın.")
 
 st.divider()
 st.subheader("Ayrıntılar")
