@@ -21,6 +21,7 @@ from app.views.home import home, reset
 SHORT = {
     "core.forgery_classic": "Klasik sahtecilik",
     "core.forgery_ai": "Yapay zekâ ile sahtecilik",
+    "core.ai_origin": "AI üretimi (ViT)",
     "core.metadata": "AI etiketi",
     "core.people": "Kişi sayısı",
     "core.age": "Yaş",
@@ -97,6 +98,11 @@ st.subheader("Ayrıntılar")
 tabs = st.tabs([SHORT.get(module, result.title) for module, result in results])
 for tab, (module, result) in zip(tabs, results):
     with tab:
+        if module == "core.ai_origin":
+            from app.origin_scores import origin_scores
+
+            origin_scores(result)
+            continue
         LEVEL.get(result.level, LEVEL["info"])[3](md(result.verdict))
         if result.score is not None and result.level == "warn":
             st.progress(min(max(result.score, 0.0), 1.0), text=f"Şüphe gücü: {result.score:.0%}")
