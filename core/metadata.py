@@ -47,7 +47,7 @@ AI_GENERATOR_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = tuple(
         ("ComfyUI", r"\bcomfyui\b"),
         ("InvokeAI", r"\binvokeai\b"),
         ("NovelAI", r"\bnovelai\b"),
-        ("Adobe Firefly", r"\b(?:adobe\s+)?firefly\b"),
+        ("Adobe Firefly", r"\badobe\s+firefly\b"),
         ("Google Imagen / Gemini", r"\b(?:google\s+imagen|imagen\s*\d|made\s+with\s+google\s+ai|gemini\s+ai|synthid)\b"),
         ("Flux / Black Forest Labs", r"\b(?:black\s+forest\s+labs|flux[\.\-\s]?(?:1|dev|pro|schnell))\b"),
         ("Leonardo.ai", r"\bleonardo\.?ai\b"),
@@ -61,7 +61,7 @@ AI_GENERATOR_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = tuple(
         ("Runway", r"\brunwayml\b"),
         ("Meta AI", r"\bimagine\s+with\s+meta\s+ai\b"),
         ("Grok Imagine", r"\bgrok\s+imagine\b"),
-        ("Hugging Face Diffusers", r"\bdiffusers\b"),
+        ("Hugging Face Diffusers", r"\bhugging[\s\-]?face[\s\-]+diffusers\b"),
     )
 )
 
