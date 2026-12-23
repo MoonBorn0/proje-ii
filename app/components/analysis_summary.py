@@ -2,6 +2,7 @@ import streamlit as st
 
 from app.components.details import LEVEL, md, show_details
 from app.components.model_scores import scores
+from app.probability import probability_rows
 
 
 def age_summary(age):
@@ -44,7 +45,7 @@ def summary(image, classic, ai, meta, people, age):
         st.divider()
         scores(ai)
         with st.expander("Model ayrıntıları"):
-            show_details(ai.details)
+            show_details(probability_rows(ai.details))
     with left:
         st.caption("Orijinal görüntü")
         for result in (classic, meta, people):
