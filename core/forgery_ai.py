@@ -150,7 +150,8 @@ def analyze(image: LoadedImage) -> AnalysisResult:
         details["kararsızlık"] = ("Modeller eğitimde görmediği türden görüntülerde (ör. çok sıkıştırılmış "
                                   "JPEG) çelişebilir; bu durumda sonuç bildirilmez.")
     if image.format != "JPEG":
-        verdict += " (JPEG değil, sonuç güvenilir değil)"
+        verdict, level = "Kesin sonuç yok (JPEG değil, sonuç güvenilir değil)", "info"
+        details.pop("kararsızlık", None)
         details["not"] = ("Modeller JPEG görüntülerle eğitildi; ELA, sıkıştırılmamış formatlarda "
                           "(PNG, BMP, TIFF) her yeri parlak gösterir.")
     overlay = cv2.cvtColor(np.asarray(ela(image.pil)), cv2.COLOR_RGB2BGR)

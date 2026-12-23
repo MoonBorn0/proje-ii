@@ -71,9 +71,11 @@ def test_verdict_follows_both_models(random_weights, monkeypatch, cnn, effnet, l
     assert ("kararsızlık" in result.details) == (level == "info")
 
 
-def test_non_jpeg_is_flagged_as_unreliable(random_weights):
+def test_non_jpeg_is_flagged_as_unreliable(random_weights, monkeypatch):
+    monkeypatch.setattr(fa, "predict", lambda img: {"cnn": 0.9, "effnet": 0.9})
     result = fa.analyze(_png())
     assert "JPEG değil" in result.verdict
+    assert result.level == "info"  # güvenilmez sonuç "Şüpheli" diye gösterilmez
     assert "not" in result.details
 
 
