@@ -1,7 +1,7 @@
 # Yeni paket gerekirse PR açıklamasına yazın.
 numpy
 pillow
-opencv-python
+opencv-python<5  # 5.x sürümünde AKAZE_create yok
 streamlit
 pytest
 # US3

@@ -4,6 +4,7 @@ from __future__ import annotations
 import io
 from pathlib import Path
 
+import cv2
 import numpy as np
 from PIL import Image
 
@@ -141,3 +142,11 @@ def test_striped_background_does_not_false_positive():
     assert "Temiz" in res.verdict
     assert res.score == 0.0
     assert res.overlay is None
+
+
+def test_real_akaze_is_used_and_flags_sample():
+    """Yedek taklit değil, OpenCV'nin kendi AKAZE'si kullanılmalı."""
+    assert hasattr(cv2, "AKAZE_create")
+    path = Path(__file__).parent / "data" / "us2" / "copy_move_forged.png"
+    result = analyze(load_image(path.read_bytes(), path.name))
+    assert result.details["algoritmalar"]["AKAZE"]["suphe"]
