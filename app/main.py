@@ -16,6 +16,7 @@ import streamlit as st  # noqa: E402
 from core.loader import SUPPORTED, ImageLoadError, load_image  # noqa: E402
 from core.registry import ANALYSES, run  # noqa: E402
 
+from app.probability import percentage
 from app.components.header import header
 from app.views.home import home, reset
 
@@ -132,7 +133,7 @@ with right:
         if module == "core.forgery_ai":
             for key, score in result.details.items():
                 if key.endswith(" sahte olasılığı"):
-                    st.progress(float(score), text=f"{key.split()[0]} · %{score * 100:.1f}")
+                    st.progress(float(score), text=f"{key.split()[0]} · {percentage(score)}")
     st.caption("Ayrıntılar için aşağıdaki analiz sekmelerini kullanın.")
 
 st.divider()
