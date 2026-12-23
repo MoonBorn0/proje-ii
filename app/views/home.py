@@ -13,6 +13,13 @@ SAMPLE_NAMES = {
     "temiz_foto.jpg": "Temiz fotoğraf",
 }
 
+
+def samples():
+    # samples/yerel git'e girmez: telifi belirsiz görseller yalnız bu bilgisayarda görünür.
+    local = sorted((SAMPLES / "yerel").glob("*.jpg"))
+    return SAMPLE_NAMES | {f"yerel/{path.name}": path.stem for path in local}
+
+
 def choose(filename):
     st.session_state.sample = filename
 
@@ -27,7 +34,7 @@ def home():
     st.session_state.setdefault("upload_id", 0)
     sample = st.session_state.get("sample")
     if sample:
-        return (SAMPLES / sample).read_bytes(), sample
+        return (SAMPLES / sample).read_bytes(), Path(sample).name
     current = st.session_state.get("active_file")
     if current is not None:
         return current.getvalue(), current.name
@@ -42,7 +49,8 @@ def home():
     st.divider()
     st.subheader("Örnek arşivi")
     with st.container(key="samples"):
-        for col, (file, label) in zip(st.columns(5), SAMPLE_NAMES.items()):
+        items = samples()
+        for col, (file, label) in zip(st.columns(len(items)), items.items()):
             col.image(str(SAMPLES / file), width="stretch")
             col.button(label.split(" (")[0], on_click=choose, args=(file,), width="stretch")
     st.caption("İlk analizde modellerin yüklenmesi biraz zaman alabilir.")
