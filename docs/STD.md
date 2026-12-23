@@ -27,7 +27,7 @@ Kara kutu test case'leri uygulama kullanılarak yürütülmüştür; "Gerçekle�
 
 ## White-box Testler (`pytest`)
 
-`pytest -v` çalıştırma sonucu: **75 passed, 0 skipped, 0 failed**.
+`pytest -v` çalıştırma sonucu: **76 passed, 0 skipped, 0 failed**.
 
 | Test | Dosya | Durum |
 |----|----|----|
@@ -39,7 +39,7 @@ Kara kutu test case'leri uygulama kullanılarak yürütülmüştür; "Gerçekle�
 | `test_known_photos_person_count` (bus.jpg → 4, zidane.jpg → 2), `test_overlay_same_size_as_input`, `test_no_people_returns_zero_without_overlay`, `test_tiny_image_does_not_crash` | `tests/test_people.py` | PASS (5 test) |
 | `test_model_integration_cases` (iki yetişkin), `test_model_integration_detects_visible_faces`, `test_no_face_message_and_no_crash`, `test_tiny_image_does_not_crash`, `test_age_model_uses_local_copy_first`, `test_estimate_ages_uses_probability_weighted_age`, `test_estimate_ages_maps_oldest_bucket_to_turkish` | `tests/test_age.py` | PASS (7 test) |
 | `test_all_steps_ok_returns_zero`, `test_failed_step_does_not_stop_others` | `tests/test_modelleri_indir.py` | PASS (2 test) |
-| `test_ramp_matches_legend_and_clips` (3 renk paleti), `test_opacity` | `tests/test_ela_heatmap.py` | PASS (4 test) |
+| `test_ramp_matches_legend_and_clips` (3 renk paleti), `test_opacity`, `test_opacity_slider_is_active_in_both_map_views` | `tests/test_ela_heatmap.py` | PASS (5 test) |
 | `test_sample_controls_and_reset`, `test_invalid_upload_can_be_reset` | `tests/test_dashboard.py` | PASS (2 test) |
 | `test_module_order` | `tests/test_analysis_service.py` | PASS (1 test) |
 | `test_temporary_failure_is_not_cached` | `tests/test_cache.py` | PASS (1 test) |
