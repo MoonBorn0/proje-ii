@@ -28,14 +28,14 @@ Kara kutu test case'leri uygulama kullanılarak yürütülmüştür; "Gerçekle�
 
 ## White-box Testler (`pytest`)
 
-`pytest -v` çalıştırma sonucu: **90 passed, 0 skipped, 0 failed**.
+`pytest -v` çalıştırma sonucu: **95 passed, 0 skipped, 0 failed**.
 
 | Test | Dosya | Durum |
 |----|----|----|
 | `test_supported_formats_load` (JPEG, PNG, GIF, BMP, TIFF, WEBP), `test_animated_gif_first_frame`, `test_rgba_png_converted_to_rgb`, `test_bad_input_raises_friendly_error` (3 durum), `test_phone_photo_mpo_is_treated_as_jpeg`, `test_exif_orientation_applied`, `test_huge_image_gives_friendly_error`, `test_high_bit_depth_gray_keeps_contrast` (16 bit PNG, float TIFF), `test_unsupported_pillow_format_raises_friendly_error`, `test_oversized_file_raises_friendly_error` | `tests/test_loader.py` | PASS (18 test) |
 | `test_every_registered_module_returns_result_without_crashing`, `test_crashing_module_does_not_crash_app`, `test_unfinished_module_returns_friendly_result`, `test_import_error_becomes_error_result` | `tests/test_registry.py` | PASS (4 test) |
-| `test_clean_sample_file_is_clean`, `test_copy_move_sample_file_is_flagged`, `test_all_three_algorithms_reported_and_no_surf`, `test_tiny_and_uniform_images_do_not_crash`, `test_large_image_preserves_overlay_dimensions`, `test_striped_background_does_not_false_positive` | `tests/test_forgery_classic.py` | PASS (6 test) |
-| `test_clean_sample_photo_has_no_ai_tag`, `test_stable_diffusion_sample_png_detected`, `test_comfyui_sample_png_detected`, `test_xmp_and_c2pa_sample_jpg_detected`, `test_exif_software_known_ai_generator`, `test_xmp_digital_source_type_trained_algorithmic_media`, `test_c2pa_signature_without_other_tags`, `test_png_ztxt_and_itxt_compressed_chunks`, `test_jpeg_comment_ai_generator`, `test_corrupt_ztxt_and_minimal_png_do_not_crash`, `test_empty_raw_bytes_returns_clean_result` | `tests/test_metadata.py` | PASS (11 test) |
+| `test_clean_sample_file_is_clean`, `test_copy_move_sample_file_is_flagged`, `test_all_three_algorithms_reported_and_no_surf`, `test_tiny_and_uniform_images_do_not_crash`, `test_large_image_preserves_overlay_dimensions`, `test_striped_background_does_not_false_positive`, `test_real_akaze_is_used_and_flags_sample` | `tests/test_forgery_classic.py` | PASS (7 test) |
+| `test_clean_sample_photo_has_no_ai_tag`, `test_stable_diffusion_sample_png_detected`, `test_comfyui_sample_png_detected`, `test_xmp_and_c2pa_sample_jpg_detected`, `test_exif_software_known_ai_generator`, `test_xmp_digital_source_type_trained_algorithmic_media`, `test_c2pa_signature_without_other_tags`, `test_png_ztxt_and_itxt_compressed_chunks`, `test_jpeg_comment_ai_generator`, `test_corrupt_ztxt_and_minimal_png_do_not_crash`, `test_empty_raw_bytes_returns_clean_result`, `test_everyday_words_are_not_ai_generators` (4 durum) | `tests/test_metadata.py` | PASS (15 test) |
 | `test_ela_array_matches_training_input`, `test_two_models_give_probabilities`, `test_verdict_follows_both_models` (3 durum: ikisi sahte, ikisi gerçek, çelişki → Kararsız), `test_non_jpeg_is_flagged_as_unreliable`, `test_missing_models_without_internet_does_not_crash`, `test_models_downloaded_from_release` | `tests/test_forgery_ai.py` | PASS (8 test) |
 | `test_labels_are_not_positional`, `test_consensus` (4 durum), `test_small_and_offline`, `test_center_keeps_original_pixels` | `tests/test_ai_origin.py` | PASS (7 test) |
 | `test_origin_scores_in_summary_and_detail` | `tests/test_origin_summary.py` | PASS (1 test) |
