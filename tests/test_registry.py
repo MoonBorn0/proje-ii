@@ -27,3 +27,27 @@ def test_crashing_module_does_not_crash_app():
     sys.modules["fake_crash"] = mod
     result = run("fake_crash", "Sahte", _img())
     assert "hata" in result.details
+
+
+def test_unfinished_module_returns_friendly_result():
+    mod = types.ModuleType("fake_unfinished")
+
+    def not_ready(image):
+        raise NotImplementedError
+
+    mod.analyze = not_ready
+    sys.modules["fake_unfinished"] = mod
+
+    result = run("fake_unfinished", "Beklemede", _img())
+
+    assert result.title == "Beklemede"
+    assert result.verdict == "Bu analiz henüz hazır değil."
+    assert result.level == "info"
+
+
+def test_import_error_becomes_error_result():
+    result = run("module_that_does_not_exist_for_test", "Deneme", _img())
+
+    assert result.title == "Deneme"
+    assert result.level == "error"
+    assert "ModuleNotFoundError" in result.details["hata"]

@@ -6,9 +6,7 @@ import numpy as np
 import pytest
 from PIL import Image
 
-pytest.importorskip("transformers")
-
-from core.age import TITLE, analyze, detect_faces  # noqa: E402
+from core.age import TITLE, analyze, detect_faces, estimate_ages  # noqa: E402
 from core.loader import load_image  # noqa: E402
 
 DATA = Path(__file__).parent / "data" / "us5"  # US5 ile aynı örnek fotoğraflar
@@ -24,21 +22,6 @@ def _png(arr):
     return load_image(buf.getvalue(), "x.png")
 
 
-def test_two_adults_get_adult_ages():
-    image = _load("zidane.jpg")
-    result = analyze(image)
-    assert result.title == TITLE
-    assert result.details["yüz_sayısı"] == 2
-    for person in result.details["kişiler"]:
-        assert 20 <= person["tahmini_yaş"] <= 69
-    assert result.overlay.shape == image.bgr.shape
-
-
-def test_only_visible_faces_are_counted():
-    # bus.jpg: 4 kişi var ama sadece 2'sinin yüzü görünüyor (biri kesik, biri arkasını dönmüş)
-    assert len(detect_faces(_load("bus.jpg").bgr)) == 2
-
-
 def test_no_face_message_and_no_crash():
     result = analyze(_png(np.full((240, 320, 3), 120, np.uint8)))
     assert result.details["yüz_sayısı"] == 0
@@ -52,7 +35,7 @@ def test_tiny_image_does_not_crash():
 
 def test_age_model_uses_local_copy_first(monkeypatch):
     # İnternetsiz açılışta Hub'a gitmeden models/hf'deki kopyayı kullanmalı; kopya yoksa indirmeli.
-    import transformers
+    transformers = pytest.importorskip("transformers")
 
     import core.age as age
 
@@ -74,3 +57,52 @@ def test_age_model_uses_local_copy_first(monkeypatch):
         age._age_model()
         assert calls == expected
     age._age_model.cache_clear()
+
+
+def test_estimate_ages_uses_probability_weighted_age(monkeypatch):
+    import torch
+    import core.age as age
+
+    class Model:
+        config = type("Config", (), {"id2label": {0: "20-29", 1: "30-39"}})()
+
+        def __call__(self, **kwargs):
+            return type("Output", (), {"logits": torch.tensor([[0.0, 2.0]])})()
+
+    monkeypatch.setattr(age, "_age_model", lambda: (lambda **kwargs: {}, Model()))
+    result = estimate_ages([Image.new("RGB", (4, 4))])[0]
+
+    assert result["aralık"] == "30-39"
+    assert result["aralık_olasılığı"] == pytest.approx(0.881, abs=0.001)
+    assert result["tahmini_yaş"] == 34
+
+
+def test_estimate_ages_maps_oldest_bucket_to_turkish(monkeypatch):
+    import torch
+    import core.age as age
+
+    class Model:
+        config = type("Config", (), {"id2label": {0: "more than 70"}})()
+
+        def __call__(self, **kwargs):
+            return type("Output", (), {"logits": torch.tensor([[1.0]])})()
+
+    monkeypatch.setattr(age, "_age_model", lambda: (lambda **kwargs: {}, Model()))
+    result = estimate_ages([Image.new("RGB", (4, 4))])[0]
+    assert result == {"aralık": "70+", "aralık_olasılığı": 1.0, "tahmini_yaş": 75}
+
+
+def test_model_integration_cases():
+    pytest.importorskip("transformers")
+    image = _load("zidane.jpg")
+    result = analyze(image)
+    assert result.title == TITLE
+    assert result.details["yüz_sayısı"] == 2
+    for person in result.details["kişiler"]:
+        assert 20 <= person["tahmini_yaş"] <= 69
+    assert result.overlay.shape == image.bgr.shape
+
+
+def test_model_integration_detects_visible_faces():
+    pytest.importorskip("transformers")
+    assert len(detect_faces(_load("bus.jpg").bgr)) == 2
