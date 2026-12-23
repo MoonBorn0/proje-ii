@@ -15,6 +15,7 @@ from core.loader import SUPPORTED, ImageLoadError, load_image  # noqa: E402
 from core.registry import run  # noqa: E402
 
 from app.probability import percentage
+from app.origin_scores import origin_scores
 from app.components.header import header
 from app.views.home import home, reset
 
@@ -84,6 +85,13 @@ with right:
         st.divider()
     st.subheader("Özet")
     for module, result in results:
+        if module == "core.ai_origin":
+            origin_scores(result, compact=True)
+            if "model" in result.details:
+                with st.expander("ViT model ayrıntıları"):
+                    st.write(result.details["model"])
+                    st.caption(result.details.get("sınır", ""))
+            continue
         label, color, icon, _ = LEVEL.get(result.level, LEVEL["info"])
         st.badge(SHORT.get(module, result.title), color=color, icon=icon)
         st.write(md(result.verdict))
@@ -99,8 +107,6 @@ tabs = st.tabs([SHORT.get(module, result.title) for module, result in results])
 for tab, (module, result) in zip(tabs, results):
     with tab:
         if module == "core.ai_origin":
-            from app.origin_scores import origin_scores
-
             origin_scores(result)
             continue
         LEVEL.get(result.level, LEVEL["info"])[3](md(result.verdict))
