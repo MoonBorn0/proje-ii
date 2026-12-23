@@ -22,18 +22,14 @@ def _png(arr):
     return load_image(buf.getvalue(), "x.png")
 
 
-def test_no_face_message_and_no_crash(monkeypatch):
-    import core.age as age
-    monkeypatch.setattr(age, "detect_faces", lambda image: [])
+def test_no_face_message_and_no_crash():
     result = analyze(_png(np.full((240, 320, 3), 120, np.uint8)))
     assert result.details["yüz_sayısı"] == 0
     assert "yüz bulunamadı" in result.verdict
     assert result.overlay is None
 
 
-def test_tiny_image_does_not_crash(monkeypatch):
-    import core.age as age
-    monkeypatch.setattr(age, "detect_faces", lambda image: [])
+def test_tiny_image_does_not_crash():
     assert analyze(_png(np.zeros((3, 3, 3), np.uint8))).details["yüz_sayısı"] == 0
 
 
