@@ -11,8 +11,8 @@ from core.result import AnalysisResult, LoadedImage
 ANALYSES = [
     # (modül, başlık)
     ("core.forgery_classic", "US2 · Klasik sahtecilik tespiti (ORB/SIFT/AKAZE)"),
-    ("core.forgery_ai", "US3 · Yapay zekâ ile sahtecilik tespiti"),
     ("core.ai_origin", "US3 · AI üretim sinyali (ViT)"),
+    ("core.forgery_ai", "US3 · Yapay zekâ ile sahtecilik tespiti"),
     ("core.metadata", "US4 · Dosyada AI etiketi"),
     ("core.people", "US5 · Kişi sayısı"),
     ("core.age", "US6 · Yaş tahmini"),
