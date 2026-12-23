@@ -20,6 +20,7 @@ MIN_IMAGE_SIDE = 16
 MIN_CLUSTER_MATCHES = 4
 MIN_SINGLE_ALGO_OVERRIDE = 20
 MIN_AFFINE_INLIERS = 6
+AKAZE_THRESHOLD = 0.0003  # varsayılan 0.001 küçük görüntülerde çok az anahtar nokta veriyor
 MAX_OVERLAY_LINES_PER_ALGO = 120
 PATCH_HALF = 7          # 15x15 yama doğrulama penceresi
 MIN_PATCH_NCC = 0.84    # Kopyala-taşı yama benzerlik eşiği
@@ -133,7 +134,7 @@ class _FallbackAKAZE:
 def _get_detectors() -> dict[str, object]:
     """Dedektörleri bir kez oluşturup önbellekte tutar (Singleton)."""
     akaze_factory = getattr(cv2, "AKAZE_create", None)
-    akaze_detector = akaze_factory() if callable(akaze_factory) else _FallbackAKAZE()
+    akaze_detector = akaze_factory(threshold=AKAZE_THRESHOLD) if callable(akaze_factory) else _FallbackAKAZE()
     return {
         "SIFT": cv2.SIFT_create(nfeatures=2000, contrastThreshold=0.025),
         "ORB": cv2.ORB_create(nfeatures=2000),

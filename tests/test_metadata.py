@@ -7,10 +7,11 @@ import struct
 import zlib
 from pathlib import Path
 
+import pytest
 from PIL import Image, PngImagePlugin
 
 from core.loader import load_image
-from core.metadata import C2PA_JUMBF_UUID, TITLE, analyze
+from core.metadata import C2PA_JUMBF_UUID, TITLE, _match_ai_generators, analyze
 
 DATA_DIR = Path(__file__).resolve().parent / "data" / "us4"
 
@@ -185,3 +186,13 @@ def test_empty_raw_bytes_returns_clean_result():
     assert res.details["ai_etiketi_bulundu"] is False
     assert res.details["bulgu_sayisi"] == 0
     assert res.score == 0.0
+
+
+@pytest.mark.parametrize("text, expected", [
+    ("A firefly in our garden", []),
+    ("Model posing with air diffusers", []),
+    ("Edited with Adobe Firefly", ["Adobe Firefly"]),
+    ("Hugging Face Diffusers", ["Hugging Face Diffusers"]),
+])
+def test_everyday_words_are_not_ai_generators(text, expected):
+    assert _match_ai_generators(text) == expected
