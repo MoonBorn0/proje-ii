@@ -12,7 +12,7 @@ def dashboard(image, results):
     overview, forensic, ela_tab, origin, metadata, humans = st.tabs(
         ["Genel bakış", "Kopyala-taşı", "ELA ısı haritası", "AI üretimi (ViT)", "Metadata", "Kişi ve yaş"])
     with overview:
-        summary(image, classic, ai, meta, people, age)
+        summary(image, classic, ai, meta, people, age, results["core.ai_origin"])
     with forensic:
         detail("core.forgery_classic", classic, image)
     with ela_tab:

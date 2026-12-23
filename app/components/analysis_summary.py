@@ -2,6 +2,7 @@ import streamlit as st
 
 from app.components.details import LEVEL, md, show_details
 from app.components.model_scores import scores
+from app.origin_scores import origin_scores
 from app.probability import probability_rows
 
 
@@ -22,7 +23,7 @@ def age_summary(age):
                 col.caption(f"{face['aralık']} yaş aralığı olasılığı · %{probability}")
 
 
-def summary(image, classic, ai, meta, people, age):
+def summary(image, classic, ai, meta, people, age, origin):
     left, right = st.columns([3, 2])
     left.image(image.pil, width="stretch")
     with right:
@@ -44,7 +45,12 @@ def summary(image, classic, ai, meta, people, age):
                 value.badge(label, color=color)
         st.divider()
         scores(ai)
+        origin_scores(origin, compact=True)
         with st.expander("Model ayrıntıları"):
+            if "model" in origin.details:
+                st.write("ViT · " + origin.details["model"])
+                st.caption(origin.details.get("sınır", ""))
+            st.write("ELA · CNN ve EfficientNet-B0")
             show_details(probability_rows(ai.details))
     with left:
         st.caption("Orijinal görüntü")
