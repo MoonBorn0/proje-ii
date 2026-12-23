@@ -41,9 +41,7 @@ LEVEL = {  # durum: (rozet metni, renk, simge, kutu fonksiyonu)
 st.set_page_config(page_title="VeriLens · Görüntü Doğrulama", page_icon=":material/image_search:", layout="wide")
 
 
-@st.cache_data(show_spinner=False, max_entries=64)
-def analyze_cached(raw: bytes, name: str, module: str, title: str):
-    return run(module, title, load_image(raw, name))
+from app.cache import cached_result as analyze_cached
 
 
 from app.components.details import md, show_details
