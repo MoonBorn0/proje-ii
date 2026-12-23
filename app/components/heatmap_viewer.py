@@ -28,11 +28,9 @@ def viewer(original, diff):
         a, b, c = st.columns(3)
         palette = a.selectbox("Renk paleti", list(PALETTES))
         gain = b.slider("Hassasiyet", 0.5, 10.0, 2.0, 0.5, format="%.1f×")
-        opacity = c.slider("Harita opaklığı", 0, 100, 65, format="%d%%",
-                           disabled=mode != "Bindirme")
-        shown = heatmap(diff, palette, gain)
-        if mode == "Bindirme":
-            shown = blend(original, shown, opacity / 100)
+        opacity = c.slider("Harita opaklığı", 0, 100, 65 if mode == "Bindirme" else 100,
+                           format="%d%%", key=f"opaklik_{mode}")
+        shown = blend(original, heatmap(diff, palette, gain), opacity / 100)
     left, right = st.columns(2)
     left.image(original, channels="BGR", caption="Orijinal", width="stretch")
     right.image(shown, channels="BGR", caption=mode, width="stretch")
