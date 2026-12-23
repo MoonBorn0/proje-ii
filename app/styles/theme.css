@@ -1,6 +1,6 @@
 .stMainBlockContainer {max-width:1240px;padding:3.5rem 4% 3rem}
 .brand {display:flex;align-items:center;gap:10px;font-size:1.15rem;font-weight:700;letter-spacing:-.04em;border-bottom:1px solid #424446;padding-bottom:14px;margin-bottom:12px}
-.brand svg {width:28px;color:#f4af54}
+.brand img {width:28px}
 .brand small {font:500 .72rem monospace;letter-spacing:.1em;color:#b5b6b8;margin-left:10px}
 .stMain h1 {font-size:clamp(1.8rem,3vw,2.5rem);letter-spacing:-.04em}
 .stMain h3 {font-size:1.14rem;letter-spacing:-.02em}
