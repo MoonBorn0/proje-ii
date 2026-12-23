@@ -16,7 +16,7 @@ pytest
 streamlit run app/main.py
 ```
 
-- `python modelleri_indir.py` bütün model dosyalarını `models/` klasörüne indirir. **İnternet varken bir kez** çalıştırın; sonra uygulama ve testler internetsiz çalışır.
+- `python modelleri_indir.py` bütün model dosyalarını (yaklaşık 710 MB) `models/` klasörüne indirir. **İnternet varken bir kez** çalıştırın; sonra uygulama ve testler internetsiz çalışır.
 - Uygulama tarayıcıda `http://localhost:8501` adresinde açılır.
 - `Activate.ps1` "betik çalıştırma devre dışı" hatası verirse: `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`
 

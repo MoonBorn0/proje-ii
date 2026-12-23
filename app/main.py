@@ -91,6 +91,8 @@ with right:
             for key, score in result.details.items():
                 if key.endswith(" sahte olasılığı"):
                     st.progress(float(score), text=f"{key.split()[0]} · {percentage(score)}")
+            st.caption("Not: Bu iki ELA modeli sonradan yapılan oynamayı arar; "
+                       "fotoğrafın baştan yapay zekâ ile üretildiğini ViT analizi inceler.")
     st.caption("Ayrıntılar için aşağıdaki analiz sekmelerini kullanın.")
 
 st.divider()
